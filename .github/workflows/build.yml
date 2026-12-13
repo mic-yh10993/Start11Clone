@@ -15,7 +15,7 @@ permissions:
 env:
   SOLUTION_FILE: src/Start11Clone/Start11Clone.csproj
   BUILD_CONFIGURATION: Release
-  TARGET_RID: win10-x64
+  TARGET_RID: win-x64
 
 jobs:
   build:
