@@ -46,4 +46,4 @@ _ReSharper*/
 .idea/
 
 # dotnet tool
-.tools/
+.tools/.local/
