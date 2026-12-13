@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
   packages: write
+  security-events: write
 
 env:
   SOLUTION_FILE: src/Start11Clone/Start11Clone.csproj
@@ -32,7 +33,6 @@ jobs:
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: '8.0.x'
-        cache: true
 
     - name: Setup MSBuild
       uses: microsoft/setup-msbuild@v2
@@ -76,6 +76,7 @@ jobs:
     name: Static Analysis
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    needs: build
 
     steps:
     - name: Checkout repository
@@ -85,7 +86,6 @@ jobs:
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: '8.0.x'
-        cache: true
 
     - name: Install analyzers
       run: dotnet tool install -g dotnet-format dotnet-outdated
@@ -118,7 +118,6 @@ jobs:
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: '8.0.x'
-        cache: true
 
     - name: Restore dependencies
       run: dotnet restore ${{ env.SOLUTION_FILE }}
@@ -141,6 +140,7 @@ jobs:
     name: CodeQL Analysis
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    needs: build
     permissions:
       security-events: write
       actions: read
@@ -159,6 +159,7 @@ jobs:
       uses: github/codeql-action/init@v3
       with:
         languages: ${{ matrix.language }}
+        build-mode: manual
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v3
