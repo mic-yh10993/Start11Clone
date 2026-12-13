@@ -1,0 +1,65 @@
+<Project>
+  <PropertyGroup>
+    <!-- Common build properties for all projects -->
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <WarningsAsErrors />
+    <NoWarn>$(NoWarn);CS1591;CS8618;CS8603;CS8602;CS8604</NoWarn>
+    
+    <!-- Version info -->
+    <Version>3.0.0.9</Version>
+    <AssemblyVersion>3.0.0.9</AssemblyVersion>
+    <FileVersion>3.0.0.9</FileVersion>
+    <InformationalVersion>3.0.0.9</InformationalVersion>
+    
+    <!-- Package/Assembly metadata -->
+    <Authors>Start11Clone Team</Authors>
+    <Company>Start11Clone</Company>
+    <Product>Start11 Clone - Win11 Style Start Menu and Taskbar</Product>
+    <Description>A recreation of Stardock Start11's Win11-style Start Menu and Taskbar for Windows 10/11</Description>
+    <Copyright>Copyright © 2024 Start11Clone Team</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Start11Clone/Start11Clone</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Start11Clone/Start11Clone</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>windows;start-menu;taskbar;winui3;windows-app-sdk</PackageTags>
+    
+    <!-- Build optimization -->
+    <Optimize>true</Optimize>
+    <DebugType>embedded</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    
+    <!-- Trimming and AOT readiness -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>false</SuppressTrimAnalysisWarnings>
+    
+    <!-- Single file publishing -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    
+    <!-- Windows App SDK -->
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnablePreviewMsixTooling>true</EnablePreviewMsixTooling>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>embedded</DebugType>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Common package references -->
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.240924000" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1" />
+    <PackageReference Include="CommunityToolkit.WinUI" Version="8.2.240717" />
+    <PackageReference Include="System.Drawing.Common" Version="8.0.10" />
+    
+    <!-- Analyzers -->
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="8.0.0" PrivateAssets="all" />
+    <PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.556" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
