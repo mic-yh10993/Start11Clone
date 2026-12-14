@@ -3,6 +3,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
@@ -11,17 +12,19 @@ using Microsoft.UI.Xaml.Media.Animation;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Windows.ApplicationModel;
 using Windows.Foundation;
 using Windows.Storage;
 using Windows.System;
 using Windows.UI;
-using WinRT.Interop;
+using Win32Interop = WinRT.Interop.Win32Interop;
 
 namespace Start11Clone
 {
@@ -57,6 +60,7 @@ namespace Start11Clone
         private Pivot _mainPivot;
 
         public bool IsVisible => base.Visible;
+        public TextBox SearchBox => _searchBox;
 
         public StartMenuWindow()
         {
@@ -517,7 +521,7 @@ namespace Start11Clone
             // Power Button
             _powerButton = new Button
             {
-                Content = new FontIcon { Glyph = "\uE7E7", FontSize = 18, Foreground = Microsoft.UI.Colors.White },
+                Content = new FontIcon { Glyph = "\uE7E7", FontSize = 18, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) },
                 Width = 44, Height = 44,
                 Background = new SolidColorBrush(ColorFromArgb(80, 255, 255, 255)),
                 BorderBrush = new SolidColorBrush(ColorFromArgb(40, 255, 255, 255)),
@@ -525,8 +529,8 @@ namespace Start11Clone
                 CornerRadius = new CornerRadius(22),
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
-                ToolTipService.ToolTip = "电源"
             };
+            ToolTipService.SetToolTip(_powerButton, "电源");
             _powerButton.Click += OnPowerClick;
             Grid.SetColumn(_powerButton, 3);
             grid.Children.Add(_powerButton);
@@ -566,29 +570,28 @@ namespace Start11Clone
         private void SetupWindowBehavior()
         {
             // Handle focus loss to auto-hide
-            this.LostFocus += (s, e) => 
+            this.Activated += (s, e) =>
             {
-                // Delay to allow clicking on menu items
-                _ = Task.Delay(150).ContinueWith(_ => 
+                if (e.WindowActivationState == WindowActivationState.Deactivated)
                 {
-                    DispatcherQueue.TryEnqueue(() => 
+                    // Delay to allow clicking on menu items
+                    _ = Task.Delay(150).ContinueWith(_ =>
                     {
-                        if (!IsPointerOverMenu())
+                        DispatcherQueue.TryEnqueue(() =>
                         {
-                            Hide();
-                        }
+                            if (!IsPointerOverMenu())
+                            {
+                                Hide();
+                            }
+                        });
                     });
-                });
-            };
-
-            // ESC key to close
-            this.KeyDown += (s, e) =>
-            {
-                if (e.Key == Windows.System.VirtualKey.Escape)
-                {
-                    Hide();
                 }
             };
+
+            // ESC key to close - handle via keyboard accelerator
+            var escAccelerator = new KeyboardAccelerator { Key = Windows.System.VirtualKey.Escape };
+            escAccelerator.Invoked += (s, e) => Hide();
+            this.KeyboardAccelerators.Add(escAccelerator);
         }
 
         private bool IsPointerOverMenu()
@@ -606,40 +609,75 @@ namespace Start11Clone
             _isAnimating = true;
 
             this.Activate();
-            base.Visible = true;
             
-            // Animate in
-            var animation = _menuBorder.StartAnimation("Opacity", CreateFadeInAnimation());
-            animation.Completed += (s, e) => _isAnimating = false;
+            // Animate in using Composition API
+            var visual = ElementCompositionPreview.GetElementVisual(_menuBorder);
+            var compositor = visual.Compositor;
             
-            // Transform animation (slide up)
+            // Fade in animation
+            var fadeAnimation = compositor.CreateScalarKeyFrameAnimation();
+            fadeAnimation.InsertKeyFrame(0f, 0f);
+            fadeAnimation.InsertKeyFrame(1f, 1f);
+            fadeAnimation.Duration = TimeSpan.FromMilliseconds(150);
+            visual.StartAnimation("Opacity", fadeAnimation);
+            
+            // Slide up animation
             var transform = _menuBorder.RenderTransform as TranslateTransform ?? new TranslateTransform();
             _menuBorder.RenderTransform = transform;
             transform.Y = 20;
-            var slideAnim = CreateSlideAnimation(20, 0, 200);
-            transform.StartAnimation("Y", slideAnim);
+            
+            var slideAnimation = compositor.CreateScalarKeyFrameAnimation();
+            slideAnimation.InsertKeyFrame(0f, 20f);
+            slideAnimation.InsertKeyFrame(1f, 0f, compositor.CreateLinearEasingFunction());
+            slideAnimation.Duration = TimeSpan.FromMilliseconds(200);
+            
+            var transformVisual = ElementCompositionPreview.GetElementVisual(transform);
+            transformVisual.StartAnimation("Y", slideAnimation);
+            
+            // Reset animation flag after animations complete
+            _ = Task.Delay(200).ContinueWith(_ =>
+            {
+                DispatcherQueue.TryEnqueue(() => _isAnimating = false);
+            });
             
             _searchBox.Focus(FocusState.Programmatic);
         }
 
         public void Hide()
         {
-            if (_isAnimating || !base.Visible) return;
+            if (_isAnimating) return;
             _isAnimating = true;
 
-            var animation = _menuBorder.StartAnimation("Opacity", CreateFadeOutAnimation());
-            animation.Completed += (s, e) => 
-            {
-                _isAnimating = false;
-                base.Visible = false;
-            };
-
+            var visual = ElementCompositionPreview.GetElementVisual(_menuBorder);
+            var compositor = visual.Compositor;
+            
+            // Fade out animation
+            var fadeAnimation = compositor.CreateScalarKeyFrameAnimation();
+            fadeAnimation.InsertKeyFrame(0f, 1f);
+            fadeAnimation.InsertKeyFrame(1f, 0f);
+            fadeAnimation.Duration = TimeSpan.FromMilliseconds(120);
+            
             var transform = _menuBorder.RenderTransform as TranslateTransform;
             if (transform != null)
             {
-                var slideAnim = CreateSlideAnimation(0, 20, 150);
-                transform.StartAnimation("Y", slideAnim);
+                var transformVisual = ElementCompositionPreview.GetElementVisual(transform);
+                var slideAnimation = compositor.CreateScalarKeyFrameAnimation();
+                slideAnimation.InsertKeyFrame(0f, 0f);
+                slideAnimation.InsertKeyFrame(1f, 20f, compositor.CreateLinearEasingFunction());
+                slideAnimation.Duration = TimeSpan.FromMilliseconds(150);
+                transformVisual.StartAnimation("Y", slideAnimation);
             }
+            
+            fadeAnimation.Completed += (s, e) =>
+            {
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    _isAnimating = false;
+                    this.Close(); // Close the window instead of setting Visible
+                });
+            };
+            
+            visual.StartAnimation("Opacity", fadeAnimation);
         }
 
         private CompositionAnimation CreateFadeInAnimation()
@@ -969,8 +1007,17 @@ namespace Start11Clone
 
         private void OnPinToTaskbarClick(object sender, RoutedEventArgs e)
         {
-            // Pin to taskbar via TaskbarWindow
-            App.Current.TaskbarWindow?.PinApp(/* app info */);
+            // Pin to taskbar via TaskbarWindow - need to get the app item
+            if (sender is FrameworkElement fe && fe.DataContext is PinnedApp app)
+            {
+                App.Current.TaskbarWindow?.PinApp(new TaskbarItem 
+                { 
+                    Name = app.Name, 
+                    Icon = app.Icon, 
+                    Path = app.Path, 
+                    LaunchCommand = new RelayCommand(() => LaunchApp(app)) 
+                });
+            }
         }
 
         private void OnUserClick(object sender, RoutedEventArgs e)
@@ -981,7 +1028,7 @@ namespace Start11Clone
             { 
                 Text = "更改账户设置", 
                 Icon = new FontIcon { Glyph = "\uE713" },
-                Command = new Microsoft.UI.Xaml.Input.Command(() => 
+                Command = new RelayCommand(() => 
                     Process.Start(new ProcessStartInfo("ms-settings:accounts") { UseShellExecute = true }))
             });
             
@@ -989,7 +1036,7 @@ namespace Start11Clone
             { 
                 Text = "锁定", 
                 Icon = new FontIcon { Glyph = "\uE72E" },
-                Command = new Microsoft.UI.Xaml.Input.Command(() => 
+                Command = new RelayCommand(() => 
                     LockWorkStation())
             });
             
@@ -997,7 +1044,7 @@ namespace Start11Clone
             { 
                 Text = "注销", 
                 Icon = new FontIcon { Glyph = "\uE77B" },
-                Command = new Microsoft.UI.Xaml.Input.Command(() => 
+                Command = new RelayCommand(() => 
                     ExitWindowsEx(0, 0))
             });
 

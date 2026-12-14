@@ -10,14 +10,14 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.Collections.ObjectCollection;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Windows.Foundation;
 using Windows.System;
 using Windows.UI;
-using WinRT.Interop;
+using Win32Interop = WinRT.Interop.Win32Interop;
 
 namespace Start11Clone
 {
@@ -525,7 +525,7 @@ namespace Start11Clone
         private void OnSearchClick(object sender, RoutedEventArgs e)
         {
             App.Current.StartMenuWindow?.Show();
-            App.Current.StartMenuWindow?._searchBox.Focus(FocusState.Programmatic);
+            App.Current.StartMenuWindow?.SearchBox?.Focus(FocusState.Programmatic);
         }
 
         private void OnTaskViewClick(object sender, RoutedEventArgs e)
@@ -615,24 +615,5 @@ namespace Start11Clone
         public IntPtr Hwnd { get; set; }
         public RelayCommand ActivateCommand { get; set; } = new(() => { });
         public bool IsActive { get; set; }
-    }
-
-    // Simple RelayCommand implementation
-    public class RelayCommand : System.Windows.Input.ICommand
-    {
-        private readonly Action _execute;
-        private readonly Func<bool>? _canExecute;
-
-        public RelayCommand(Action execute, Func<bool>? canExecute = null)
-        {
-            _execute = execute;
-            _canExecute = canExecute;
-        }
-
-        public event EventHandler? CanExecuteChanged;
-
-        public bool CanExecute(object? parameter) => _canExecute?.Invoke() ?? true;
-
-        public void Execute(object? parameter) => _execute();
     }
 }
