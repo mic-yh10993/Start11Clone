@@ -34,7 +34,7 @@ namespace Start11Clone
         private const int MOD_NONE = 0x0000;
         
         private IntPtr _hwnd;
-        private Microsoft.UI.Windowing.WindowId _windowId;
+        private WinRT.Interop.WindowId _windowId;
         private AppWindow _appWindow;
         private OverlappedPresenter _presenter;
         private bool _isAnimating = false;

@@ -26,7 +26,7 @@ namespace Start11Clone
     public sealed partial class TaskbarWindow : Window
     {
         private IntPtr _hwnd;
-        private Microsoft.UI.Windowing.WindowId _windowId;
+        private WinRT.Interop.WindowId _windowId;
         private AppWindow _appWindow;
         private OverlappedPresenter _presenter;
         

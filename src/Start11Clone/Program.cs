@@ -20,7 +20,7 @@ namespace Start11Clone
         private TaskbarWindow? _taskbarWindow;
         private DispatcherQueueController? _dispatcherQueueController;
         
-        public static App Current => (App)Application.Current;
+        public new static App Current => (App)Application.Current;
         public StartMenuWindow? StartMenuWindow => _startMenuWindow;
         public TaskbarWindow? TaskbarWindow => _taskbarWindow;
 
