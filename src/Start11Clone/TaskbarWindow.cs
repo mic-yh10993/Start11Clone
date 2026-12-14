@@ -17,6 +17,7 @@ using System.Runtime.InteropServices;
 using Windows.Foundation;
 using Windows.System;
 using Windows.UI;
+using WinRT.Interop;
 
 namespace Start11Clone
 {

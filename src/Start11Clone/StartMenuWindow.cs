@@ -24,6 +24,7 @@ using Windows.Foundation;
 using Windows.Storage;
 using Windows.System;
 using Windows.UI;
+using WinRT.Interop;
 
 namespace Start11Clone
 {
