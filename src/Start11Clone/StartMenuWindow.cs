@@ -5,11 +5,12 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.Collections.ObjectCollection;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -71,13 +72,13 @@ namespace Start11Clone
         {
             // Get window handle
             _hwnd = WindowNative.GetWindowHandle(this);
-            var windowId = WinRT.Interop.Win32Interop.GetWindowIdFromWindow(_hwnd);
+            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
             _appWindow = AppWindow.GetFromWindowId(windowId);
             _presenter = _appWindow.Presenter as OverlappedPresenter;
 
             // Window properties
             this.Title = "Start Menu";
-            this.SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop { Kind = Microsoft.UI.Xaml.Media.MicaKind.Base };
+            this.SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
             
             // Size and position (Win11 start menu dimensions)
             var screenWidth = GetScreenWidth();
@@ -259,11 +260,10 @@ namespace Start11Clone
             {
                 SelectionMode = ListViewSelectionMode.None,
                 IsItemClickEnabled = true,
-                ItemsPanel = new ItemsPanelTemplate(
-                    (DataTemplate)XamlReader.Load(@"
-                        <ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
-                            <WrapGrid Orientation='Horizontal' MaximumRowsOrColumns='3' ItemWidth='100' ItemHeight='100' HorizontalChildrenAlignment='Center'/>
-                        </ItemsPanelTemplate>")),
+                ItemsPanel = (ItemsPanelTemplate)XamlReader.Load(@"
+                    <ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
+                        <WrapGrid Orientation='Horizontal' MaximumRowsOrColumns='3' ItemWidth='100' ItemHeight='100' HorizontalChildrenAlignment='Center'/>
+                    </ItemsPanelTemplate>"),
                 ItemTemplate = (DataTemplate)XamlReader.Load(@"
                     <DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                                   xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
@@ -336,11 +336,10 @@ namespace Start11Clone
                 SelectionMode = ListViewSelectionMode.None,
                 IsItemClickEnabled = true,
                 MaxHeight = 180,
-                ItemsPanel = new ItemsPanelTemplate(
-                    (DataTemplate)XamlReader.Load(@"
-                        <ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
-                            <StackPanel Orientation='Horizontal'/>
-                        </ItemsPanelTemplate>")),
+                ItemsPanel = (ItemsPanelTemplate)XamlReader.Load(@"
+                    <ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
+                        <StackPanel Orientation='Horizontal'/>
+                    </ItemsPanelTemplate>"),
                 ItemTemplate = (DataTemplate)XamlReader.Load(@"
                     <DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                                   xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>

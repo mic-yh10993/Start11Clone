@@ -5,11 +5,12 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.Collections.ObjectCollection;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -64,12 +65,12 @@ namespace Start11Clone
         private void InitializeWindow()
         {
             _hwnd = WindowNative.GetWindowHandle(this);
-            var windowId = WinRT.Interop.Win32Interop.GetWindowIdFromWindow(_hwnd);
+            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
             _appWindow = AppWindow.GetFromWindowId(windowId);
             _presenter = _appWindow.Presenter as OverlappedPresenter;
 
             this.Title = "Taskbar";
-            this.SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop { Kind = Microsoft.UI.Xaml.Media.MicaKind.Base };
+            this.SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
             
             // Position at bottom of screen
             var screenWidth = GetScreenWidth();
@@ -170,11 +171,10 @@ namespace Start11Clone
                 Margin = new Thickness(4, 4, 4, 4),
                 HorizontalAlignment = HorizontalAlignment.Center
             };
-            _pinnedAppsPanel.ItemsPanel = new ItemsPanelTemplate(
-                (DataTemplate)XamlReader.Load(@"
-                    <ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
-                        <StackPanel Orientation='Horizontal' Spacing='4'/>
-                    </ItemsPanelTemplate>"));
+            _pinnedAppsPanel.ItemsPanel = (ItemsPanelTemplate)XamlReader.Load(@"
+                <ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
+                    <StackPanel Orientation='Horizontal' Spacing='4'/>
+                </ItemsPanelTemplate>");
             _pinnedAppsPanel.ItemTemplate = (DataTemplate)XamlReader.Load(@"
                 <DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                               xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
@@ -201,11 +201,10 @@ namespace Start11Clone
                 Margin = new Thickness(4, 4, 4, 4),
                 HorizontalAlignment = HorizontalAlignment.Center
             };
-            _runningAppsPanel.ItemsPanel = new ItemsPanelTemplate(
-                (DataTemplate)XamlReader.Load(@"
-                    <ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
-                        <StackPanel Orientation='Horizontal' Spacing='4'/>
-                    </ItemsPanelTemplate>"));
+            _runningAppsPanel.ItemsPanel = (ItemsPanelTemplate)XamlReader.Load(@"
+                <ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
+                    <StackPanel Orientation='Horizontal' Spacing='4'/>
+                </ItemsPanelTemplate>");
             _runningAppsPanel.ItemTemplate = (DataTemplate)XamlReader.Load(@"
                 <DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                               xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
