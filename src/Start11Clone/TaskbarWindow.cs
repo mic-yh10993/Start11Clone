@@ -26,7 +26,6 @@ namespace Start11Clone
     public sealed partial class TaskbarWindow : Window
     {
         private IntPtr _hwnd;
-        private WinRT.Interop.WindowId _windowId;
         private AppWindow _appWindow;
         private OverlappedPresenter _presenter;
         
@@ -64,8 +63,8 @@ namespace Start11Clone
         private void InitializeWindow()
         {
             _hwnd = WindowNative.GetWindowHandle(this);
-            _windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
-            _appWindow = AppWindow.GetFromWindowId(_windowId);
+            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
+            _appWindow = AppWindow.GetFromWindowId(windowId);
             _presenter = _appWindow.Presenter as OverlappedPresenter;
 
             this.Title = "Taskbar";

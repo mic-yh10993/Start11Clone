@@ -34,7 +34,6 @@ namespace Start11Clone
         private const int MOD_NONE = 0x0000;
         
         private IntPtr _hwnd;
-        private WinRT.Interop.WindowId _windowId;
         private AppWindow _appWindow;
         private OverlappedPresenter _presenter;
         private bool _isAnimating = false;
@@ -71,8 +70,8 @@ namespace Start11Clone
         {
             // Get window handle
             _hwnd = WindowNative.GetWindowHandle(this);
-            _windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
-            _appWindow = AppWindow.GetFromWindowId(_windowId);
+            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
+            _appWindow = AppWindow.GetFromWindowId(windowId);
             _presenter = _appWindow.Presenter as OverlappedPresenter;
 
             // Window properties
