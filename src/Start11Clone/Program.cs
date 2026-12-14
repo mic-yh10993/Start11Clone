@@ -36,14 +36,14 @@ namespace Start11Clone
             e.Handled = true;
         }
 
-        protected override void OnLaunched(LaunchActivatedEventArgs args)
+        protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
             // Ensure we have a dispatcher queue for the UI thread
             if (_dispatcherQueueController == null)
             {
                 DispatcherQueueOptions options = new()
                 {
-                    dwSize = Marshal.SizeOf<DispatcherQueueOptions>(),
+                    dwSize = (uint)Marshal.SizeOf<DispatcherQueueOptions>(),
                     threadType = 2, // DQTYPE_THREAD_CURRENT
                     apartmentType = 2 // DQTAT_COM_STA
                 };
@@ -87,7 +87,7 @@ namespace Start11Clone
         {
             if (_startMenuWindow != null)
             {
-                if (_startMenuWindow.Visible)
+                if (_startMenuWindow.IsVisible)
                 {
                     _startMenuWindow.Hide();
                 }
@@ -102,5 +102,14 @@ namespace Start11Clone
         private static extern int CreateDispatcherQueueController(
             DispatcherQueueOptions options,
             out DispatcherQueueController dispatcherQueueController);
+    }
+
+    // DispatcherQueueOptions struct for CreateDispatcherQueueController
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DispatcherQueueOptions
+    {
+        public uint dwSize;
+        public int threadType;
+        public int apartmentType;
     }
 }

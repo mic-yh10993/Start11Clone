@@ -13,10 +13,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Windows.ApplicationModel;
 using Windows.Foundation;
 using Windows.Storage;
 using Windows.System;
+using Windows.UI;
 using WinRT.Interop;
 
 namespace Start11Clone
@@ -53,7 +55,7 @@ namespace Start11Clone
         private Grid _recommendedSection;
         private Pivot _mainPivot;
 
-        public bool Visible => this.Visible;
+        public bool IsVisible => base.Visible;
 
         public StartMenuWindow()
         {
@@ -609,6 +611,7 @@ namespace Start11Clone
             _isAnimating = true;
 
             this.Activate();
+            base.Visible = true;
             
             // Animate in
             var animation = _menuBorder.StartAnimation("Opacity", CreateFadeInAnimation());
@@ -626,14 +629,14 @@ namespace Start11Clone
 
         public void Hide()
         {
-            if (_isAnimating || !this.Visible) return;
+            if (_isAnimating || !base.Visible) return;
             _isAnimating = true;
 
             var animation = _menuBorder.StartAnimation("Opacity", CreateFadeOutAnimation());
             animation.Completed += (s, e) => 
             {
                 _isAnimating = false;
-                this.Visible = false;
+                base.Visible = false;
             };
 
             var transform = _menuBorder.RenderTransform as TranslateTransform;
