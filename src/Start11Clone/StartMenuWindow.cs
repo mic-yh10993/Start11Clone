@@ -76,7 +76,7 @@ namespace Start11Clone
         {
             // Get window handle
             _hwnd = WindowNative.GetWindowHandle(this);
-            var windowId = WinRT.Interop.Win32Interop.GetWindowIdFromWindow(_hwnd);
+            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
             _appWindow = AppWindow.GetFromWindowId(windowId);
             _presenter = _appWindow.Presenter as OverlappedPresenter;
 
@@ -671,16 +671,17 @@ namespace Start11Clone
                 borderVisual.StartAnimation("Translation.Y", slideAnimation);
             }
             
-            fadeAnimation.Completed += (s, e) =>
+            visual.StartAnimation("Opacity", fadeAnimation);
+            
+            // Wait for animation to complete then close
+            _ = Task.Delay(120).ContinueWith(_ =>
             {
                 DispatcherQueue.TryEnqueue(() =>
                 {
                     _isAnimating = false;
                     this.Close(); // Close the window instead of setting Visible
                 });
-            };
-            
-            visual.StartAnimation("Opacity", fadeAnimation);
+            });
         }
 
         private CompositionAnimation CreateFadeInAnimation()
@@ -1067,26 +1068,29 @@ namespace Start11Clone
                 Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft
             };
 
-            flyout.Items.Add(new MenuFlyoutItem 
+            var sleepItem = new MenuFlyoutItem 
             { 
                 Text = "睡眠", 
-                Icon = new FontIcon { Glyph = "\uE7E7" },
-                Command = new Microsoft.UI.Xaml.Input.Command(() => SetSuspendState(false, true, false))
-            });
+                Icon = new FontIcon { Glyph = "\uE7E7" }
+            };
+            sleepItem.Click += (s, e) => SetSuspendState(false, true, false);
+            flyout.Items.Add(sleepItem);
             
-            flyout.Items.Add(new MenuFlyoutItem 
+            var shutdownItem = new MenuFlyoutItem 
             { 
                 Text = "关机", 
-                Icon = new FontIcon { Glyph = "\uE7E7" },
-                Command = new Microsoft.UI.Xaml.Input.Command(() => ExitWindowsEx(0x0008, 0))
-            });
+                Icon = new FontIcon { Glyph = "\uE7E7" }
+            };
+            shutdownItem.Click += (s, e) => ExitWindowsEx(0x0008, 0);
+            flyout.Items.Add(shutdownItem);
             
-            flyout.Items.Add(new MenuFlyoutItem 
+            var restartItem = new MenuFlyoutItem 
             { 
                 Text = "重启", 
-                Icon = new FontIcon { Glyph = "\uE777" },
-                Command = new Microsoft.UI.Xaml.Input.Command(() => ExitWindowsEx(0x0002, 0))
-            });
+                Icon = new FontIcon { Glyph = "\uE777" }
+            };
+            restartItem.Click += (s, e) => ExitWindowsEx(0x0002, 0);
+            flyout.Items.Add(restartItem);
 
             flyout.ShowAt(_powerButton);
         }
