@@ -1,12 +1,11 @@
 using System;
-using System.Windows.Input;
 
 namespace Start11Clone
 {
     /// <summary>
-    /// Simple RelayCommand implementation for MVVM
+    /// Simple RelayCommand implementation for MVVM (WinUI 3 compatible)
     /// </summary>
-    public class RelayCommand : ICommand
+    public class RelayCommand : System.Windows.Input.ICommand
     {
         private readonly Action _execute;
         private readonly Func<bool>? _canExecute;
@@ -17,11 +16,7 @@ namespace Start11Clone
             _canExecute = canExecute;
         }
 
-        public event EventHandler? CanExecuteChanged
-        {
-            add => CommandManager.RequerySuggested += value;
-            remove => CommandManager.RequerySuggested -= value;
-        }
+        public event EventHandler? CanExecuteChanged;
 
         public bool CanExecute(object? parameter) => _canExecute?.Invoke() ?? true;
 
@@ -31,7 +26,7 @@ namespace Start11Clone
     /// <summary>
     /// RelayCommand with parameter support
     /// </summary>
-    public class RelayCommand<T> : ICommand
+    public class RelayCommand<T> : System.Windows.Input.ICommand
     {
         private readonly Action<T?> _execute;
         private readonly Func<T?, bool>? _canExecute;
@@ -42,11 +37,7 @@ namespace Start11Clone
             _canExecute = canExecute;
         }
 
-        public event EventHandler? CanExecuteChanged
-        {
-            add => CommandManager.RequerySuggested += value;
-            remove => CommandManager.RequerySuggested -= value;
-        }
+        public event EventHandler? CanExecuteChanged;
 
         public bool CanExecute(object? parameter) 
         {

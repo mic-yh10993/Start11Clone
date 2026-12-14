@@ -18,13 +18,13 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using System.Windows.Input;
+
 using Windows.ApplicationModel;
 using Windows.Foundation;
 using Windows.Storage;
 using Windows.System;
 using Windows.UI;
-using Win32Interop = Microsoft.UI.Win32Interop;
+using WinRT.Interop;
 
 namespace Start11Clone
 {
@@ -588,10 +588,10 @@ namespace Start11Clone
                 }
             };
 
-            // ESC key to close - handle via keyboard accelerator
+            // ESC key to close - handle via keyboard accelerator on content
             var escAccelerator = new KeyboardAccelerator { Key = Windows.System.VirtualKey.Escape };
             escAccelerator.Invoked += (s, e) => Hide();
-            this.KeyboardAccelerators.Add(escAccelerator);
+            this.Content.KeyboardAccelerators.Add(escAccelerator);
         }
 
         private bool IsPointerOverMenu()
@@ -631,8 +631,9 @@ namespace Start11Clone
             slideAnimation.InsertKeyFrame(1f, 0f, compositor.CreateLinearEasingFunction());
             slideAnimation.Duration = TimeSpan.FromMilliseconds(200);
             
-            var transformVisual = ElementCompositionPreview.GetElementVisual(transform);
-            transformVisual.StartAnimation("Y", slideAnimation);
+            // Animate the transform on the border's visual
+            var borderVisual = ElementCompositionPreview.GetElementVisual(_menuBorder);
+            borderVisual.StartAnimation("Translation.Y", slideAnimation);
             
             // Reset animation flag after animations complete
             _ = Task.Delay(200).ContinueWith(_ =>
@@ -660,12 +661,14 @@ namespace Start11Clone
             var transform = _menuBorder.RenderTransform as TranslateTransform;
             if (transform != null)
             {
-                var transformVisual = ElementCompositionPreview.GetElementVisual(transform);
                 var slideAnimation = compositor.CreateScalarKeyFrameAnimation();
                 slideAnimation.InsertKeyFrame(0f, 0f);
                 slideAnimation.InsertKeyFrame(1f, 20f, compositor.CreateLinearEasingFunction());
                 slideAnimation.Duration = TimeSpan.FromMilliseconds(150);
-                transformVisual.StartAnimation("Y", slideAnimation);
+                
+                // Animate the transform on the border's visual
+                var borderVisual = ElementCompositionPreview.GetElementVisual(_menuBorder);
+                borderVisual.StartAnimation("Translation.Y", slideAnimation);
             }
             
             fadeAnimation.Completed += (s, e) =>
