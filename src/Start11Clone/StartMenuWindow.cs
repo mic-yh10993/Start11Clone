@@ -72,7 +72,7 @@ namespace Start11Clone
         {
             // Get window handle
             _hwnd = WindowNative.GetWindowHandle(this);
-            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
+            var windowId = WinRT.Interop.Win32Interop.GetWindowIdFromWindow(_hwnd);
             _appWindow = AppWindow.GetFromWindowId(windowId);
             _presenter = _appWindow.Presenter as OverlappedPresenter;
 
@@ -483,10 +483,10 @@ namespace Start11Clone
                 Width = 36, Height = 36, CornerRadius = new CornerRadius(18),
                 Background = new SolidColorBrush(ColorFromArgb(200, 0, 120, 215)),
                 Child = new TextBlock { Text = "用", FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.Bold, 
-                    Foreground = Microsoft.UI.Colors.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                    Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             };
             var userInfo = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 1 };
-            _userNameText = new TextBlock { Text = GetUserName(), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.Medium, Foreground = Microsoft.UI.Colors.White };
+            _userNameText = new TextBlock { Text = GetUserName(), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.Medium, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) };
             var userEmail = new TextBlock { Text = GetUserEmail(), FontSize = 11, Foreground = new SolidColorBrush(ColorFromArgb(180, 255, 255, 255)) };
             userInfo.Children.Add(_userNameText);
             userInfo.Children.Add(userEmail);
@@ -500,7 +500,7 @@ namespace Start11Clone
             // Settings Button
             _settingsButton = new Button
             {
-                Content = new FontIcon { Glyph = "\uE713", FontSize = 18, Foreground = Microsoft.UI.Colors.White },
+                Content = new FontIcon { Glyph = "\uE713", FontSize = 18, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) },
                 Width = 44, Height = 44,
                 Background = new SolidColorBrush(ColorFromArgb(80, 255, 255, 255)),
                 BorderBrush = new SolidColorBrush(ColorFromArgb(40, 255, 255, 255)),
@@ -508,8 +508,8 @@ namespace Start11Clone
                 CornerRadius = new CornerRadius(22),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                ToolTipService.ToolTip = "设置"
             };
+            ToolTipService.SetToolTip(_settingsButton, "设置");
             _settingsButton.Click += OnSettingsClick;
             Grid.SetColumn(_settingsButton, 2);
             grid.Children.Add(_settingsButton);

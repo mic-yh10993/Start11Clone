@@ -65,7 +65,7 @@ namespace Start11Clone
         private void InitializeWindow()
         {
             _hwnd = WindowNative.GetWindowHandle(this);
-            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
+            var windowId = WinRT.Interop.Win32Interop.GetWindowIdFromWindow(_hwnd);
             _appWindow = AppWindow.GetFromWindowId(windowId);
             _presenter = _appWindow.Presenter as OverlappedPresenter;
 
@@ -304,7 +304,7 @@ namespace Start11Clone
                         <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
                     </Border>
                 </ControlTemplate>")));
-            this.Resources["TaskbarButtonStyle"] = style;
+            _rootGrid.Resources["TaskbarButtonStyle"] = style;
 
             _taskbarBorder.Child = mainGrid;
             _rootGrid.Children.Add(_taskbarBorder);
@@ -323,9 +323,9 @@ namespace Start11Clone
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 CornerRadius = new CornerRadius(8),
-                Content = new FontIcon { Glyph = glyph, FontSize = 18, Foreground = Microsoft.UI.Colors.White },
-                ToolTipService.ToolTip = tooltip
+                Content = new FontIcon { Glyph = glyph, FontSize = 18, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) },
             };
+            ToolTipService.SetToolTip(button, tooltip);
             button.Click += clickHandler;
             return button;
         }
@@ -382,7 +382,7 @@ namespace Start11Clone
                 Text = DateTime.Now.ToString("HH:mm"),
                 FontSize = 14,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = Microsoft.UI.Colors.White,
+                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
                 HorizontalAlignment = HorizontalAlignment.Center
             };
             Grid.SetRow(_clockText, 0);
