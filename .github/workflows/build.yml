@@ -90,12 +90,14 @@ jobs:
     steps:
       - name: Download MinGW artifact
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: Start11Clone-mingw-x64
           path: artifacts/mingw
 
       - name: Download MSVC artifact
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: Start11Clone-msvc-x64
           path: artifacts/msvc
