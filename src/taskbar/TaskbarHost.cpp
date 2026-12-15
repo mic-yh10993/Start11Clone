@@ -153,14 +153,30 @@ TaskbarHost::~TaskbarHost() {
 void TaskbarHost::CreateAllBars() {
     DestroyAllBars();
     auto monitors = util::EnumMonitors();
-    for (auto& mon : monitors) {
-        m_bars.emplace_back(std::make_unique<TaskbarWindow>(mon.h, m_settings));
+    const auto& s = m_settings->Get();
+    
+    if (!s.replaceTaskbar) return;
+    
+    if (s.multiMonitorMode == 0) {
+        // 仅主屏幕
+        if (!monitors.empty()) {
+            m_bars.emplace_back(std::make_unique<TaskbarWindow>(monitors[0].h, m_settings));
+        }
+    } else if (s.multiMonitorMode == 1) {
+        // 所有屏幕显示相同任务栏
+        for (auto& mon : monitors) {
+            m_bars.emplace_back(std::make_unique<TaskbarWindow>(mon.h, m_settings));
+        }
+    } else if (s.multiMonitorMode == 2) {
+        // 每屏独立任务栏（只显示该屏的窗口）
+        for (auto& mon : monitors) {
+            m_bars.emplace_back(std::make_unique<TaskbarWindow>(mon.h, m_settings));
+        }
     }
 }
 void TaskbarHost::DestroyAllBars() { m_bars.clear(); }
 void TaskbarHost::OnSettingsChanged(const settings::Settings&) {
-    if (m_settings->Get().replaceTaskbar) CreateAllBars();
-    else DestroyAllBars();
+    CreateAllBars();
 }
 void TaskbarHost::OnDisplayChange() { CreateAllBars(); }
 void TaskbarHost::ToggleStartMenu(HMONITOR monitor) {

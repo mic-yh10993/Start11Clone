@@ -12,6 +12,7 @@
 #include <memory>
 #include <unordered_map>
 #include "core/Settings.h"
+#include "core/TaskbarCOM.h"
 
 namespace taskbar {
 
@@ -26,12 +27,14 @@ struct TaskButton {
     bool isActive = false;         // 是否激活
     int groupId = -1;              // 分组ID（用于窗口合并）
     std::vector<HWND> groupedHwnds; // 同组的其他窗口
+    HMONITOR monitor = nullptr;    // 窗口所在显示器
 };
 
 class TaskbarButtons {
     HWND m_hwnd = nullptr;                    // 父任务栏窗口
     HWND m_toolbar = nullptr;                 // 工具栏控件
     settings::SettingsManager* m_settings = nullptr;
+    HMONITOR m_monitor = nullptr;             // 任务栏所在显示器
     
     std::vector<TaskButton> m_buttons;
     std::unordered_map<HWND, size_t> m_hwndToIndex;
@@ -52,6 +55,11 @@ class TaskbarButtons {
     // 跳转列表
     IContextMenu* m_jumpMenu = nullptr;
     HWND m_jumpTargetHwnd = nullptr;
+
+    // 新增：Taskbar COM 功能
+    TaskbarList m_taskbarList;
+    JumpList m_jumpList;
+    bool m_useJumpLists = true;
     
     static LRESULT CALLBACK ToolbarSubclassProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
     static LRESULT CALLBACK ThumbWndProc(HWND, UINT, WPARAM, LPARAM);
@@ -79,6 +87,16 @@ class TaskbarButtons {
     
     void ShowJumpList(HWND targetHwnd, POINT pt);
     void BuildJumpList(HWND hwnd);
+
+    // 进度条 / 覆盖图标 / 缩略图工具栏
+    void SetButtonProgress(HWND hwnd, double progress, bool error = false);
+    void ClearButtonProgress(HWND hwnd);
+    void SetButtonOverlayIcon(HWND hwnd, HICON icon, LPCWSTR desc);
+    void SetButtonThumbnailButtons(HWND hwnd, const std::vector<THUMBBUTTON>& buttons);
+    void UpdateButtonThumbnailButtons(HWND hwnd, const std::vector<THUMBBUTTON>& buttons);
+    void SetButtonThumbnailImageList(HWND hwnd, HIMAGELIST himl);
+    void SetButtonThumbnailTooltip(HWND hwnd, LPCWSTR tip);
+    void SetButtonTabProperties(HWND hwnd, STPFLAG flags);
     
     HICON GetWindowIcon(HWND hwnd);
     std::wstring GetAppUserModelId(HWND hwnd);

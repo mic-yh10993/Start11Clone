@@ -693,32 +693,66 @@ void StartMenuWindow::ActivateFocused() {
 }
 
 // ──────────────────────────────────────────────
-// 电源/用户菜单
+// 电源/用户菜单 (真实实现)
 // ──────────────────────────────────────────────
 void StartMenuWindow::ShowPowerMenu() {
     HMENU hMenu = CreatePopupMenu();
     AppendMenuW(hMenu, MF_STRING, 2001, L"\uE7E7 睡眠");
     AppendMenuW(hMenu, MF_STRING, 2002, L"\uE7E7 关机");
     AppendMenuW(hMenu, MF_STRING, 2003, L"\uE777 重启");
+    AppendMenuW(hMenu, MF_STRING, 2004, L"\uE777 休眠");
     
     RECT rc;
     GetWindowRect(m_powerButton, &rc);
-    TrackPopupMenu(hMenu, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON,
+    int cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON,
         rc.left, rc.bottom, 0, m_hwnd, nullptr);
     DestroyMenu(hMenu);
+    
+    switch (cmd) {
+    case 2001: // 睡眠
+        SetSuspendState(FALSE, TRUE, FALSE);
+        break;
+    case 2002: // 关机
+        ExitWindowsEx(EWX_SHUTDOWN | EWX_FORCEIFHUNG, SHTDN_REASON_MAJOR_OTHER);
+        break;
+    case 2003: // 重启
+        ExitWindowsEx(EWX_REBOOT | EWX_FORCEIFHUNG, SHTDN_REASON_MAJOR_OTHER);
+        break;
+    case 2004: // 休眠
+        SetSuspendState(TRUE, TRUE, FALSE);
+        break;
+    }
+    Hide(); // 操作后隐藏开始菜单
 }
 
 void StartMenuWindow::ShowUserMenu() {
     HMENU hMenu = CreatePopupMenu();
-    AppendMenuW(hMenu, MF_STRING, 2011, L"\uE713 修改账户设置");
+    AppendMenuW(hMenu, MF_STRING, 2011, L"\uE713 账户设置");
     AppendMenuW(hMenu, MF_STRING, 2012, L"\uE713 锁定");
     AppendMenuW(hMenu, MF_STRING, 2013, L"\uE713 登出");
+    AppendMenuW(hMenu, MF_STRING, 2014, L"\uE713 切换用户");
     
     RECT rc;
     GetWindowRect(m_userButton, &rc);
-    TrackPopupMenu(hMenu, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON,
+    int cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RIGHTBUTTON,
         rc.left, rc.bottom, 0, m_hwnd, nullptr);
     DestroyMenu(hMenu);
+    
+    switch (cmd) {
+    case 2011: // 账户设置
+        ShellExecuteW(nullptr, L"open", L"ms-settings:accounts", nullptr, nullptr, SW_SHOWNORMAL);
+        break;
+    case 2012: // 锁定
+        LockWorkStation();
+        break;
+    case 2013: // 登出
+        ExitWindowsEx(EWX_LOGOFF | EWX_FORCEIFHUNG, SHTDN_REASON_MAJOR_OTHER);
+        break;
+    case 2014: // 切换用户
+        LockWorkStation(); // Win+L 切换用户
+        break;
+    }
+    Hide(); // 操作后隐藏开始菜单
 }
 
 // ──────────────────────────────────────────────
@@ -839,7 +873,6 @@ void StartMenuWindow::FilterApps(const std::wstring& query, std::vector<AppItem>
         std::wstring lowerName = app.name;
         std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), ::towlower);
         if (lowerName.find(lowerQuery) != std::wstring::npos) {
-            // 避免重复
             bool found = false;
             for (const auto& r : results) {
                 if (_wcsicmp(r.path.c_str(), app.path.c_str()) == 0) {
@@ -851,8 +884,99 @@ void StartMenuWindow::FilterApps(const std::wstring& query, std::vector<AppItem>
         }
     }
     
+    // 搜索设置
+    SearchSettings(lowerQuery, results);
+    
+    // 搜索文件
+    SearchFiles(lowerQuery, results);
+    
     // 限制结果数量
     if (results.size() > 20) results.resize(20);
+}
+
+// 搜索 Windows 设置
+void StartMenuWindow::SearchSettings(const std::wstring& lowerQuery, std::vector<AppItem>& results) {
+    static const struct { const wchar_t* uri; const wchar_t* name; const wchar_t* icon; } settings[] = {
+        { L"ms-settings:display", L"显示设置", L"systemsettings.dll" },
+        { L"ms-settings:sound", L"声音设置", L"systemsettings.dll" },
+        { L"ms-settings:notifications", L"通知设置", L"systemsettings.dll" },
+        { L"ms-settings:appsfeatures", L"应用和功能", L"systemsettings.dll" },
+        { L"ms-settings:defaultapps", L"默认应用", L"systemsettings.dll" },
+        { L"ms-settings:personalization-background", L"个性化 - 背景", L"systemsettings.dll" },
+        { L"ms-settings:personalization-colors", L"个性化 - 颜色", L"systemsettings.dll" },
+        { L"ms-settings:personalization-lockscreen", L"个性化 - 锁屏", L"systemsettings.dll" },
+        { L"ms-settings:personalization-start", L"个性化 - 开始", L"systemsettings.dll" },
+        { L"ms-settings:personalization-taskbar", L"个性化 - 任务栏", L"systemsettings.dll" },
+        { L"ms-settings:accounts", L"账户设置", L"systemsettings.dll" },
+        { L"ms-settings:signinoptions", L"登录选项", L"systemsettings.dll" },
+        { L"ms-settings:network", L"网络和 Internet", L"systemsettings.dll" },
+        { L"ms-settings:bluetooth", L"蓝牙和设备", L"systemsettings.dll" },
+        { L"ms-settings:windowsupdate", L"Windows 更新", L"systemsettings.dll" },
+        { L"ms-settings:recovery", L"恢复", L"systemsettings.dll" },
+        { L"ms-settings:troubleshoot", L"疑难解答", L"systemsettings.dll" },
+        { L"ms-settings:privacy", L"隐私和安全性", L"systemsettings.dll" },
+        { L"ms-settings:gaming", L"游戏", L"systemsettings.dll" },
+        { L"ms-settings:easeofaccess", L"轻松使用", L"systemsettings.dll" },
+    };
+    
+    for (const auto& s : settings) {
+        std::wstring lowerName = s.name;
+        std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), ::towlower);
+        if (lowerName.find(lowerQuery) != std::wstring::npos) {
+            AppItem item;
+            item.name = s.name;
+            item.path = s.uri;
+            item.iconPath = s.icon;
+            item.iconIndex = 0;
+            results.push_back(item);
+        }
+    }
+}
+
+// 简单文件搜索（文档、图片、下载文件夹）
+void StartMenuWindow::SearchFiles(const std::wstring& lowerQuery, std::vector<AppItem>& results) {
+    if (lowerQuery.size() < 2) return; // 至少 2 字符才搜索文件
+    
+    wchar_t userProfile[MAX_PATH];
+    if (GetEnvironmentVariableW(L"USERPROFILE", userProfile, MAX_PATH) == 0) return;
+    
+    std::vector<std::wstring> searchDirs = {
+        std::wstring(userProfile) + L"\\Documents",
+        std::wstring(userProfile) + L"\\Desktop",
+        std::wstring(userProfile) + L"\\Downloads",
+        std::wstring(userProfile) + L"\\Pictures",
+        std::wstring(userProfile) + L"\\Videos",
+        std::wstring(userProfile) + L"\\Music",
+    };
+    
+    for (const auto& dir : searchDirs) {
+        WIN32_FIND_DATAW fd;
+        std::wstring pattern = dir + L"\\*";
+        HANDLE hFind = FindFirstFileW(pattern.c_str(), &fd);
+        if (hFind == INVALID_HANDLE_VALUE) continue;
+        
+        int count = 0;
+        do {
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+            
+            std::wstring fileName = fd.cFileName;
+            std::wstring lowerName = fileName;
+            std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), ::towlower);
+            
+            if (lowerName.find(lowerQuery) != std::wstring::npos) {
+                AppItem item;
+                item.name = fileName;
+                item.path = dir + L"\\" + fileName;
+                item.iconPath = item.path;
+                item.iconIndex = 0;
+                results.push_back(item);
+                if (++count >= 5) break; // 每个目录最多 5 个
+            }
+        } while (FindNextFileW(hFind, &fd) && count < 5);
+        
+        FindClose(hFind);
+        if (results.size() >= 20) break;
+    }
 }
 
 void StartMenuWindow::DrawSearchResults(HDC hdc, RECT& rc) {

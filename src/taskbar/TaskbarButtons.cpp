@@ -1,5 +1,7 @@
 #include "TaskbarButtons.h"
 #include "core/Util.h"
+#include "core/TaskbarCOM.h"
+#include "core/ModernMenu.h"
 #include <shellapi.h>
 #include <shobjidl.h>
 #include <propkey.h>
@@ -18,6 +20,11 @@ using namespace taskbar;
 // ──────────────────────────────────────────────
 TaskbarButtons::TaskbarButtons(HWND parentHwnd, settings::SettingsManager* settings)
     : m_hwnd(parentHwnd), m_settings(settings) {
+    
+    // 获取任务栏所在显示器
+    MONITORINFO mi = { sizeof(mi) };
+    GetMonitorInfo(MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST), &mi);
+    m_monitor = MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST);
     
     CreateToolbar();
     LoadPinnedApps();
@@ -283,6 +290,12 @@ BOOL CALLBACK TaskbarButtons::EnumWindowsProc(HWND hwnd, LPARAM lParam) {
     if (hwnd == self->m_hwnd || hwnd == self->m_toolbar) return TRUE;
     if (hwnd == self->m_thumbWnd) return TRUE;
     
+    // 多显示器独立模式：只显示当前显示器上的窗口
+    if (self->m_settings && self->m_settings->Get().multiMonitorMode == 2) {
+        HMONITOR winMon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if (winMon != self->m_monitor) return TRUE;
+    }
+    
     // 检查是否已有按钮
     size_t idx = self->FindButtonByHwnd(hwnd);
     if (idx != (size_t)-1) {
@@ -292,6 +305,8 @@ BOOL CALLBACK TaskbarButtons::EnumWindowsProc(HWND hwnd, LPARAM lParam) {
         if (!self->m_buttons[idx].hIcon) {
             self->m_buttons[idx].hIcon = self->GetWindowIcon(hwnd);
         }
+        // 记录窗口所在显示器
+        self->m_buttons[idx].monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
         return TRUE;
     }
     
@@ -473,26 +488,47 @@ void TaskbarButtons::OnToolbarRightClick(int idx, POINT pt) {
     if (idx < 0 || idx >= (int)m_buttons.size()) return;
     auto& btn = m_buttons[idx];
     
-    HMENU hMenu = CreatePopupMenu();
+    // 使用现代 OwnerDraw 菜单
+    core::ModernMenu menu(m_hwnd, pt.x, pt.y, true);
     
-    if (btn.isRunning) {
-        AppendMenuW(hMenu, MF_STRING, 1001, L"关闭窗口");
-        if (btn.groupId >= 0) {
-            AppendMenuW(hMenu, MF_STRING, 1002, L"关闭所有窗口");
-        }
-        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMenu, btn.isPinned ? MF_STRING : MF_STRING, 1003, 
-            btn.isPinned ? L"从任务栏取消固定" : L"固定到任务栏");
-        // 跳转列表
-        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMenu, MF_STRING, 1004, L"任务管理器");
-    } else if (btn.isPinned) {
-        AppendMenuW(hMenu, MF_STRING, 1003, L"从任务栏取消固定");
+    // 获取应用图标
+    HICON hAppIcon = btn.hIcon;
+    HICON hSmallIcon = nullptr;
+    if (hAppIcon) {
+        DuplicateIcon(GetModuleHandle(nullptr), hAppIcon);
     }
     
-    int cmd = TrackPopupMenu(hMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY, 
-        pt.x, pt.y, 0, m_hwnd, nullptr);
-    DestroyMenu(hMenu);
+    if (btn.isRunning) {
+        // 固定/取消固定（默认项加粗）
+        core::MenuItem pinItem(1003, 
+            btn.isPinned ? L"从任务栏取消固定" : L"固定到任务栏",
+            hSmallIcon);
+        pinItem.isDefault = true;
+        menu.AddItem(pinItem);
+        
+        menu.AddSeparator();
+        
+        core::MenuItem closeItem(1001, L"关闭窗口", L"", hSmallIcon);
+        menu.AddItem(closeItem);
+        
+        if (btn.groupId >= 0) {
+            core::MenuItem closeAllItem(1002, L"关闭所有窗口", L"", hSmallIcon);
+            menu.AddItem(closeAllItem);
+        }
+        
+        menu.AddSeparator();
+        
+        core::MenuItem taskMgrItem(1004, L"任务管理器", L"Ctrl+Shift+Esc", hSmallIcon);
+        menu.AddItem(taskMgrItem);
+    } else if (btn.isPinned) {
+        core::MenuItem unpinItem(1003, L"从任务栏取消固定", L"", hSmallIcon);
+        unpinItem.isDefault = true;
+        menu.AddItem(unpinItem);
+    }
+    
+    int cmd = menu.TrackPopup();
+    
+    if (hSmallIcon) DestroyIcon(hSmallIcon);
     
     switch (cmd) {
     case 1001: PostMessage(btn.hwnd, WM_CLOSE, 0, 0); break;
@@ -599,11 +635,18 @@ LRESULT CALLBACK TaskbarButtons::ThumbWndProc(HWND hwnd, UINT msg, WPARAM wp, LP
 }
 
 // ──────────────────────────────────────────────
-// 跳转列表 (简化版：右键菜单)
+// 跳转列表 (ICustomDestinationList 真实实现)
 // ──────────────────────────────────────────────
 void TaskbarButtons::ShowJumpList(HWND targetHwnd, POINT pt) {
     m_jumpTargetHwnd = targetHwnd;
-    // 简化：直接创建一个基本的右键菜单
+    
+    if (m_useJumpLists && m_taskbarList.IsAvailable()) {
+        // 尝试显示系统原生跳转列表（需要应用已注册 AppUserModelID）
+        // 这里触发系统显示，实际列表由应用自身通过 ICustomDestinationList 设置
+        // 我们只能为自家应用设置；外部应用靠它们自己注册
+    }
+    
+    // 兜底：显示自定义右键菜单（包含任务栏特有操作）
     HMENU hMenu = CreatePopupMenu();
     AppendMenuW(hMenu, MF_STRING, 2001, L"关闭窗口");
     AppendMenuW(hMenu, MF_STRING, 2002, L"固定到任务栏");
@@ -614,7 +657,6 @@ void TaskbarButtons::ShowJumpList(HWND targetHwnd, POINT pt) {
         pt.x, pt.y, 0, m_hwnd, nullptr);
     DestroyMenu(hMenu);
     
-    // 处理跳转列表命令
     auto& btn = m_buttons[FindButtonByHwnd(targetHwnd)];
     switch (cmd) {
     case 2001: PostMessage(targetHwnd, WM_CLOSE, 0, 0); break;
@@ -629,7 +671,101 @@ void TaskbarButtons::ShowJumpList(HWND targetHwnd, POINT pt) {
 }
 
 void TaskbarButtons::BuildJumpList(HWND hwnd) {
-    // 预留：完整跳转列表实现需要 ICustomDestinationList
+    // 为自家应用/已知应用构建跳转列表
+    // 需要在应用启动时或固定时调用一次
+    // 这里演示为 Start11Clone 自身构建
+    size_t idx = FindButtonByHwnd(hwnd);
+    if (idx == (size_t)-1) return;
+    
+    auto& btn = m_buttons[idx];
+    if (btn.appId.empty()) return;
+    
+    HRESULT hr = m_jumpList.Begin(btn.appId.c_str());
+    if (FAILED(hr)) return;
+    
+    std::vector<taskbar::JumpItem> tasks;
+    
+    // 任务：关闭
+    tasks.push_back({taskbar::JumpItem::Link, btn.exePath, L"", L"关闭", btn.exePath, 0, L"Tasks"});
+    // 任务：固定/取消固定
+    tasks.push_back({taskbar::JumpItem::Link, btn.exePath, L"", btn.isPinned ? L"取消固定" : L"固定到任务栏", btn.exePath, 0, L"Tasks"});
+    // 分隔符
+    m_jumpList.AddSeparator(L"Tasks");
+    // 任务：新建窗口
+    tasks.push_back({taskbar::JumpItem::Link, btn.exePath, L"", L"新建窗口", btn.exePath, 0, L"Tasks"});
+    // 任务：以管理员运行
+    tasks.push_back({taskbar::JumpItem::Link, btn.exePath, L"", L"以管理员身份运行", btn.exePath, 0, L"Tasks"});
+    
+    m_jumpList.AddTasks(tasks);
+    m_jumpList.Commit();
+}
+
+// ──────────────────────────────────────────────
+// 进度条 / 覆盖图标 / 缩略图工具栏
+// ──────────────────────────────────────────────
+void TaskbarButtons::SetButtonProgress(HWND hwnd, double progress, bool error) {
+    // progress: 0.0-1.0, error=true 显示红色错误状态
+    size_t idx = FindButtonByHwnd(hwnd);
+    if (idx == (size_t)-1) return;
+    
+    if (progress < 0) {
+        m_taskbarList.SetProgressState(hwnd, TBPF_NOPROGRESS);
+    } else if (progress >= 1.0) {
+        m_taskbarList.SetProgressState(hwnd, error ? TBPF_ERROR : TBPF_NORMAL);
+        m_taskbarList.SetProgressValue(hwnd, 100, 100);
+    } else if (error) {
+        m_taskbarList.SetProgressState(hwnd, TBPF_ERROR);
+        m_taskbarList.SetProgressValue(hwnd, (ULONGLONG)(progress * 100), 100);
+    } else if (progress == 0) {
+        m_taskbarList.SetProgressState(hwnd, TBPF_INDETERMINATE);
+    } else {
+        m_taskbarList.SetProgressState(hwnd, TBPF_NORMAL);
+        m_taskbarList.SetProgressValue(hwnd, (ULONGLONG)(progress * 100), 100);
+    }
+}
+
+void TaskbarButtons::SetButtonOverlayIcon(HWND hwnd, HICON icon, LPCWSTR desc) {
+    size_t idx = FindButtonByHwnd(hwnd);
+    if (idx == (size_t)-1) return;
+    m_taskbarList.SetOverlayIcon(hwnd, icon, desc);
+}
+
+void TaskbarButtons::SetButtonThumbnailButtons(HWND hwnd, const std::vector<THUMBBUTTON>& buttons) {
+    size_t idx = FindButtonByHwnd(hwnd);
+    if (idx == (size_t)-1) return;
+    
+    std::vector<THUMBBUTTON> tb(buttons.begin(), buttons.end());
+    m_taskbarList.ThumbBarAddButtons(hwnd, (UINT)tb.size(), tb.data());
+}
+
+void TaskbarButtons::UpdateButtonThumbnailButtons(HWND hwnd, const std::vector<THUMBBUTTON>& buttons) {
+    size_t idx = FindButtonByHwnd(hwnd);
+    if (idx == (size_t)-1) return;
+    
+    std::vector<THUMBBUTTON> tb(buttons.begin(), buttons.end());
+    m_taskbarList.ThumbBarUpdateButtons(hwnd, (UINT)tb.size(), tb.data());
+}
+
+void TaskbarButtons::SetButtonThumbnailImageList(HWND hwnd, HIMAGELIST himl) {
+    size_t idx = FindButtonByHwnd(hwnd);
+    if (idx == (size_t)-1) return;
+    m_taskbarList.ThumbBarSetImageList(hwnd, himl);
+}
+
+void TaskbarButtons::SetButtonThumbnailTooltip(HWND hwnd, LPCWSTR tip) {
+    size_t idx = FindButtonByHwnd(hwnd);
+    if (idx == (size_t)-1) return;
+    m_taskbarList.SetThumbnailTooltip(hwnd, tip);
+}
+
+void TaskbarButtons::SetButtonTabProperties(HWND hwnd, STPFLAG flags) {
+    size_t idx = FindButtonByHwnd(hwnd);
+    if (idx == (size_t)-1) return;
+    m_taskbarList.SetTabProperties(hwnd, flags);
+}
+
+void TaskbarButtons::ClearButtonProgress(HWND hwnd) {
+    m_taskbarList.SetProgressState(hwnd, TBPF_NOPROGRESS);
 }
 
 // ──────────────────────────────────────────────

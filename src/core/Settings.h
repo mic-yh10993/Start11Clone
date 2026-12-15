@@ -17,12 +17,17 @@ struct Settings {
     bool autoHide = false;
     int  animationSpeed = 150;     // ms
     bool showLabels = true;
+    int  taskbarAlignment = 0;     // 0=居中 1=左对齐
     // 快捷键
     UINT hotkeyMod = MOD_WIN;      // MOD_CONTROL|MOD_ALT|MOD_WIN|MOD_SHIFT
     UINT hotkeyVk  = VK_LWIN;      // 默认 Win 键
     // 高级
     bool replaceTaskbar = true;    // 替代系统任务栏
     bool debugLog = false;
+    bool autoStart = false;        // 开机自启
+    // 多显示器任务栏
+    int  multiMonitorMode = 0;     // 0=仅主屏 1=所有屏幕显示相同 2=每屏独立
+    bool showTaskbarOnAllMonitors = true;
 };
 
 class SettingsManager {

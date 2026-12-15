@@ -119,6 +119,8 @@ class StartMenuWindow {
     void OnSearchTextChanged();
     void PerformSearch(const std::wstring& query);
     void FilterApps(const std::wstring& query, std::vector<AppItem>& results);
+    void SearchSettings(const std::wstring& lowerQuery, std::vector<AppItem>& results);
+    void SearchFiles(const std::wstring& lowerQuery, std::vector<AppItem>& results);
     void ShowShellContextMenu(const AppItem& app, POINT pt);
     
     // 跳转列表

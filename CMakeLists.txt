@@ -71,9 +71,9 @@ if(MSVC)
         RC_COMPILE_OPTIONS "/DWINVER=0x0A00 /D_WIN32_WINNT=0x0A00"
     )
 elseif(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_SYSTEM_NAME STREQUAL "Windows")
-    # MinGW 交叉编译 - 静态链接
+    # MinGW 交叉编译 - 静态链接 (禁用 LTO 避免 GCC 内部错误)
     target_compile_options(${PROJECT_NAME} PRIVATE
-        -Os -ffunction-sections -fdata-sections -flto
+        -Os -ffunction-sections -fdata-sections
         -fno-exceptions -fno-rtti
         -DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00
         -Wall -Wextra -Wno-unused-parameter
