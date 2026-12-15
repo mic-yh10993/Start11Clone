@@ -1,0 +1,16 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+/root/Start11Clone/resources/Start11Clone.rc
+windows.h
+-
+resource.h
+/root/Start11Clone/resources/resource.h
+
+/root/Start11Clone/resources/resource.h
+

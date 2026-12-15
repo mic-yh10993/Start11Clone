@@ -1,0 +1,140 @@
+#include <windows.h>
+#define APSTUDIO_READONLY_SYMBOLS
+#include "resource.h"
+#undef APSTUDIO_READONLY_SYMBOLS
+
+// 版本信息
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 3,0,0,0
+ PRODUCTVERSION 3,0,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "Start11Clone Team"
+            VALUE "FileDescription", "Win11-Style Taskbar & Start Menu Replacement"
+            VALUE "FileVersion", "3.0.0.0"
+            VALUE "InternalName", "Start11Clone"
+            VALUE "LegalCopyright", "MIT License"
+            VALUE "OriginalFilename", "Start11Clone.exe"
+            VALUE "ProductName", "Start11Clone"
+            VALUE "ProductVersion", "3.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+
+// DPI 感知清单（嵌入）
+1 RT_MANIFEST "manifest.xml"
+
+// ──────────────────────────────────────────────
+// 设置对话框模板 (PropertySheet 页面)
+// ──────────────────────────────────────────────
+
+// IDD_APPEARANCE - 外观页面
+200 DIALOGEX 0, 0, 350, 280
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_VISIBLE
+CAPTION "外观"
+FONT 8, "MS Shell Dlg", 0, 0, 0x0
+BEGIN
+    GROUPBOX "主题模式", -1, 10, 10, 150, 50
+    COMBOBOX IDC_THEME_MODE, 20, 25, 130, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    
+    GROUPBOX "强调色", -1, 170, 10, 150, 50
+    PUSHBUTTON "", IDC_ACCENT_COLOR, 180, 25, 50, 30, BS_OWNERDRAW | WS_TABSTOP
+    
+    GROUPBOX "圆角半径", -1, 10, 70, 150, 50
+    CONTROL "", IDC_CORNER_RADIUS, "msctls_trackbar32", TBS_AUTOTICKS | TBS_TOOLTIPS | WS_TABSTOP, 20, 25, 130, 30
+    
+    GROUPBOX "材质效果", -1, 170, 70, 150, 50
+    CONTROL "Mica (云母)", IDC_USE_MICA, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 180, 25, 100, 15
+    CONTROL "Acrylic (亚克力)", IDC_USE_ACRYLIC, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 180, 45, 100, 15
+    
+    GROUPBOX "实时预览", -1, 10, 130, 310, 140
+    CONTROL "", IDC_PREVIEW_AREA, "Static", SS_OWNERDRAW | WS_BORDER | WS_TABSTOP, 20, 25, 280, 100
+END
+
+// IDD_BEHAVIOR - 行为页面
+201 DIALOGEX 0, 0, 350, 280
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_VISIBLE
+CAPTION "行为"
+FONT 8, "MS Shell Dlg", 0, 0, 0x0
+BEGIN
+    GROUPBOX "任务栏", -1, 10, 10, 330, 80
+    CONTROL "自动隐藏任务栏", IDC_AUTO_HIDE, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 20, 25, 150, 15
+    CONTROL "显示应用标签", IDC_SHOW_LABELS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 20, 45, 150, 15
+    
+    GROUPBOX "动画速度", -1, 20, 60, 300, 40
+    CONTROL "", IDC_ANIMATION_SPEED, "msctls_trackbar32", TBS_AUTOTICKS | TBS_TOOLTIPS | WS_TABSTOP, 30, 20, 280, 30
+    
+    GROUPBOX "任务栏位置", -1, 10, 110, 150, 60
+    COMBOBOX IDC_TASKBAR_POSITION, 20, 25, 130, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    
+    GROUPBOX "其他", -1, 170, 110, 150, 60
+    CONTROL "替换系统任务栏", IDC_REPLACE_TASKBAR, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 180, 25, 150, 15
+    CONTROL "开机自动启动", IDC_START_AT_LOGIN, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 180, 45, 150, 15
+END
+
+// IDD_HOTKEYS - 快捷键页面
+202 DIALOGEX 0, 0, 350, 280
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_VISIBLE
+CAPTION "快捷键"
+FONT 8, "MS Shell Dlg", 0, 0, 0x0
+BEGIN
+    GROUPBOX "打开开始菜单热键", -1, 10, 10, 330, 120
+    LTEXT "修饰键:", -1, 20, 30, 60, 15
+    COMBOBOX IDC_HOTKEY_MOD, 85, 28, 120, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "按键:", -1, 220, 30, 40, 15
+    COMBOBOX IDC_HOTKEY_VK, 260, 28, 80, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    
+    GROUPBOX "预设组合", -1, 20, 70, 310, 40
+    COMBOBOX IDC_HOTKEY_COMBO, 30, 20, 280, 100, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    
+    GROUPBOX "当前热键预览", -1, 10, 130, 330, 50
+    CONTROL "Win", IDC_HOTKEY_PREVIEW, "Static", SS_CENTER | WS_BORDER, 150, 30, 100, 30
+END
+
+// IDD_ADVANCED - 高级页面
+203 DIALOGEX 0, 0, 350, 280
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_VISIBLE
+CAPTION "高级"
+FONT 8, "MS Shell Dlg", 0, 0, 0x0
+BEGIN
+    GROUPBOX "系统集成", -1, 10, 10, 330, 80
+    CONTROL "替换系统任务栏", IDC_REPLACE_TASKBAR, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 20, 25, 150, 15
+    CONTROL "调试日志", IDC_DEBUG_LOG, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 20, 45, 150, 15
+    CONTROL "开机自动启动", IDC_START_AT_LOGIN, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 20, 65, 150, 15
+    
+    GROUPBOX "设置管理", -1, 10, 110, 330, 100
+    PUSHBUTTON "恢复默认设置", IDC_RESET_DEFAULTS, 20, 130, 120, 30
+    PUSHBUTTON "导出设置...", IDC_EXPORT_SETTINGS, 150, 130, 120, 30
+    PUSHBUTTON "导入设置...", IDC_IMPORT_SETTINGS, 280, 130, 120, 30
+    
+    GROUPBOX "关于", -1, 10, 230, 330, 40
+    LTEXT "Start11Clone v3.0.0", -1, 20, 245, 300, 20
+END
+
+// IDD_ABOUT - 关于页面
+204 DIALOGEX 0, 0, 350, 280
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_VISIBLE
+CAPTION "关于"
+FONT 8, "MS Shell Dlg", 0, 0, 0x0
+BEGIN
+    CONTROL 101, -1, "Static", SS_ICON | WS_TABSTOP, 150, 10, 32, 32
+    LTEXT "Start11Clone", -1, 120, 50, 150, 20
+    LTEXT "版本 3.0.0", -1, 120, 70, 150, 15
+    LTEXT "", IDC_VERSION_TEXT, 20, 100, 310, 80
+    LTEXT "", IDC_COPYRIGHT_TEXT, 20, 190, 310, 40
+    
+    GROUPBOX "链接", -1, 10, 240, 330, 30
+    CONTROL "<a>GitHub 项目主页</a>", IDC_GITHUB_LINK, "SysLink", WS_TABSTOP, 20, 250, 200, 20
+END

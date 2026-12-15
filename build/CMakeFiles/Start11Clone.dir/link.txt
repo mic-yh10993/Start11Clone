@@ -1,0 +1,3 @@
+/usr/bin/cmake -E rm -f CMakeFiles/Start11Clone.dir/objects.a
+x86_64-w64-mingw32-gcc-ar qc CMakeFiles/Start11Clone.dir/objects.a @CMakeFiles/Start11Clone.dir/objects1.rsp
+/usr/bin/x86_64-w64-mingw32-g++ -Os -ffunction-sections -fdata-sections -flto -fno-exceptions -fno-rtti -O3 -DNDEBUG -Wl,--gc-sections -Wl,--strip-all -static -static-libgcc -static-libstdc++ -Wl,--subsystem,windows -mwindows -Wl,--gc-sections -Wl,--strip-all -static -static-libgcc -static-libstdc++ -Wl,--subsystem,windows -Wl,--whole-archive CMakeFiles/Start11Clone.dir/objects.a -Wl,--no-whole-archive -o Start11Clone.exe -Wl,--out-implib,libStart11Clone.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles/Start11Clone.dir/linkLibs.rsp

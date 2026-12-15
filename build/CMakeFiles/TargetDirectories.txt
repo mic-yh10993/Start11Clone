@@ -1,0 +1,7 @@
+/root/Start11Clone/build/CMakeFiles/Start11Clone.dir
+/root/Start11Clone/build/CMakeFiles/edit_cache.dir
+/root/Start11Clone/build/CMakeFiles/rebuild_cache.dir
+/root/Start11Clone/build/CMakeFiles/list_install_components.dir
+/root/Start11Clone/build/CMakeFiles/install.dir
+/root/Start11Clone/build/CMakeFiles/install/local.dir
+/root/Start11Clone/build/CMakeFiles/install/strip.dir
