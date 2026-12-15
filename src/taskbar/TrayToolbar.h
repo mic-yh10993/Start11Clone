@@ -8,6 +8,7 @@
 #include <memory>
 #include <unordered_map>
 #include "core/Settings.h"
+#include "core/ModernFlyout.h"
 
 namespace taskbar {
 
@@ -59,6 +60,9 @@ class TrayToolbar {
     static constexpr UINT OVERFLOW_SHOW_TIMER = 1;
     static constexpr UINT OVERFLOW_HIDE_TIMER = 2;
     
+    // 现代飞出面板
+    std::unique_ptr<core::ModernFlyout> m_flyout;
+    
     static LRESULT CALLBACK TraySubclassProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
     static LRESULT CALLBACK ClockSubclassProc(HWND, UINT, WPARAM, LPARAM, UINT_PTR, DWORD_PTR);
     static LRESULT CALLBACK OverflowWndProc(HWND, UINT, WPARAM, LPARAM);
@@ -109,6 +113,10 @@ public:
     
     // 供 TaskbarWindow 调用的布局方法
     void Layout(int x, int y, int width, int height);
+    
+    // 托盘图标点击处理
+    void OnTrayIconClick(HWND hwnd, UINT id, bool leftClick);
+    bool IsSystemTrayIcon(const TrayIcon& icon, core::FlyoutType& outType);
 };
 
 } // namespace taskbar

@@ -9,10 +9,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Windows version defines
-set(WINVER 0x0A00)
-set(_WIN32_WINNT 0x0A00)
-set(_WIN32_IE 0x0A00)
+# Windows version defines - use Windows 7 for MinGW compatibility
+set(WINVER 0x0601)
+set(_WIN32_WINNT 0x0601)
+set(_WIN32_IE 0x0700)
 
 # ──────────────────────────────────────────────
 # 平台 SDK 与链接库 (MinGW provides these via -l)
@@ -25,7 +25,7 @@ endif()
 # MinGW library names (without lib prefix)
 set(EXTRA_LIBS
     kernel32 user32 shell32 comctl32 dwmapi uxtheme ole32 oleaut32 uuid
-    shlwapi version propsys shcore
+    version propsys shcore
     gdi32 comdlg32 advapi32 powrprof psapi
 )
 
@@ -48,8 +48,8 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 target_link_libraries(${PROJECT_NAME} PRIVATE ${EXTRA_LIBS})
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     UNICODE _UNICODE
-    WINVER=0x0A00 _WIN32_WINNT=0x0A00
-    _WIN32_IE=0x0A00
+    WINVER=0x0601 _WIN32_WINNT=0x0601
+    _WIN32_IE=0x0700
     _CRT_SECURE_NO_WARNINGS
 )
 
@@ -66,23 +66,46 @@ if(MSVC)
         /LTCG /OPT:REF /OPT:ICF /NODEFAULTLIB:libcmt /NODEFAULTLIB:msvcrt
         /SUBSYSTEM:WINDOWS,5.01 /MANIFEST:EMBED,ID=1
     )
-    target_compile_options(${PROJECT_NAME} PRIVATE /DWINVER=0x0A00 /D_WIN32_WINNT=0x0A00)
+    target_compile_options(${PROJECT_NAME} PRIVATE /DWINVER=0x0601 /D_WIN32_WINNT=0x0601)
     set_target_properties(${PROJECT_NAME} PROPERTIES
-        RC_COMPILE_OPTIONS "/DWINVER=0x0A00 /D_WIN32_WINNT=0x0A00"
+        RC_COMPILE_OPTIONS "/DWINVER=0x0601 /D_WIN32_WINNT=0x0601"
     )
-elseif(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_SYSTEM_NAME STREQUAL "Windows")
-    # MinGW 交叉编译 - 静态链接 (禁用 LTO 避免 GCC 内部错误)
+elseif(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    # MinGW (native or cross-compile) - 静态链接 (禁用 LTO 避免 GCC 内部错误)
     target_compile_options(${PROJECT_NAME} PRIVATE
         -Os -ffunction-sections -fdata-sections
         -fno-exceptions -fno-rtti
-        -DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00
-        -Wall -Wextra -Wno-unused-parameter
+        -DWINVER=0x0601 -D_WIN32_WINNT=0x0601
+        -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers
+        -mwindows
     )
     target_link_options(${PROJECT_NAME} PRIVATE
         -Wl,--gc-sections -Wl,--strip-all
         -static -static-libgcc -static-libstdc++
         -Wl,--subsystem,windows
+        -mwindows
     )
+    # Enable RC compiler for resources (MinGW windres) - use custom command since CMake RC support is buggy
+    add_custom_command(
+        OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/Start11Clone.rc.o
+        COMMAND x86_64-w64-mingw32-windres
+            -DWINVER=0x0601 -D_WIN32_WINNT=0x0601
+            -I ${CMAKE_CURRENT_SOURCE_DIR}/src
+            -I ${CMAKE_CURRENT_SOURCE_DIR}/resources
+            -i ${CMAKE_CURRENT_SOURCE_DIR}/resources/Start11Clone.rc
+            -O coff
+            -o ${CMAKE_CURRENT_BINARY_DIR}/Start11Clone.rc.o
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/Start11Clone.rc
+            ${CMAKE_CURRENT_SOURCE_DIR}/resources/resource.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/resources/manifest.xml
+        COMMENT "Compiling Windows resources"
+        VERBATIM
+    )
+    # Add custom target that depends on resource compilation
+    add_custom_target(Start11Clone_resources DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/Start11Clone.rc.o)
+    add_dependencies(${PROJECT_NAME} Start11Clone_resources)
+    # Link the compiled resource object file
+    target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/Start11Clone.rc.o)
 endif()
 
 # ──────────────────────────────────────────────

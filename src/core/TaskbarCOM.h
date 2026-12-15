@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <shobjidl.h>
 #include <propkey.h>
-#include <propvarutil.h>
+#include "PropVariantCompat.h"
 #include <vector>
 #include <string>
 #include <memory>

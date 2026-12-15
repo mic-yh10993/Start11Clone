@@ -2,9 +2,9 @@
 #include <commctrl.h>
 #include "core/Settings.h"
 #include "core/IPC.h"
-#include "taskbar/TaskbarHost.h"
 #include "core/Util.h"
 #include "resource.h"
+#include "taskbar/TaskbarHost.h"
 
 // 全局单例
 static util::SingleInstance g_single(L"Global\\Start11Clone_MainInstance");
@@ -14,6 +14,12 @@ static std::unique_ptr<taskbar::TaskbarHost> g_taskbar;
 static HWND g_msgWnd = nullptr;  // 隐藏消息窗口，用于接收热键、Shell Hook
 static UINT g_hotkeyId = 0;
 static UINT g_shellHookMsg = 0;
+
+// 系统热键 ID (不注册，直接转发给 explorer)
+static constexpr UINT HOTKEY_TASKVIEW = 100;  // Win+Tab
+static constexpr UINT HOTKEY_NOTIFICATION = 101; // Win+N
+static constexpr UINT HOTKEY_WIDGETS = 102; // Win+W
+static constexpr UINT HOTKEY_SHOWDESKTOP = 103; // Win+D
 
 // 热键/Shell Hook 消息窗口过程
 LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -39,11 +45,27 @@ LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     
     switch (msg) {
     case WM_HOTKEY:
+        // 我们自己的开始菜单热键
         if (wp == g_hotkeyId && g_taskbar) {
-            // 获取光标所在显示器
             POINT pt; GetCursorPos(&pt);
             HMONITOR monitor = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
             g_taskbar->ToggleStartMenu(monitor);
+        }
+        // 系统热键转发：Win+Tab (任务视图/虚拟桌面)
+        else if (wp == HOTKEY_TASKVIEW) {
+            PostMessageW(HWND_BROADCAST, WM_HOTKEY, HOTKEY_TASKVIEW, MAKELPARAM(MOD_WIN, VK_TAB));
+        }
+        // 系统热键转发：Win+N (通知中心)
+        else if (wp == HOTKEY_NOTIFICATION) {
+            PostMessageW(HWND_BROADCAST, WM_HOTKEY, HOTKEY_NOTIFICATION, MAKELPARAM(MOD_WIN, 0x4E)); // N
+        }
+        // 系统热键转发：Win+W (小组件)
+        else if (wp == HOTKEY_WIDGETS) {
+            PostMessageW(HWND_BROADCAST, WM_HOTKEY, HOTKEY_WIDGETS, MAKELPARAM(MOD_WIN, 0x57)); // W
+        }
+        // 系统热键转发：Win+D (显示桌面)
+        else if (wp == HOTKEY_SHOWDESKTOP) {
+            PostMessageW(HWND_BROADCAST, WM_HOTKEY, HOTKEY_SHOWDESKTOP, MAKELPARAM(MOD_WIN, 0x44)); // D
         }
         return 0;
     case WM_SETTINGCHANGE:
@@ -115,6 +137,13 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
         g_hotkeyId = RegisterHotKey(g_msgWnd, 1, s.hotkeyMod, s.hotkeyVk);
     }
 
+    // 注册系统热键转发 (Win+Tab, Win+N, Win+W, Win+D)
+    // 这些热键由系统 explorer 处理，我们只需注册并转发
+    RegisterHotKey(g_msgWnd, HOTKEY_TASKVIEW, MOD_WIN, VK_TAB);      // Win+Tab -> 任务视图
+    RegisterHotKey(g_msgWnd, HOTKEY_NOTIFICATION, MOD_WIN, 0x4E);     // Win+N -> 通知中心
+    RegisterHotKey(g_msgWnd, HOTKEY_WIDGETS, MOD_WIN, 0x57);          // Win+W -> 小组件
+    RegisterHotKey(g_msgWnd, HOTKEY_SHOWDESKTOP, MOD_WIN, 0x44);      // Win+D -> 显示桌面
+
     // 注册 Shell Hook 监听窗口创建/销毁/激活
     g_shellHookMsg = RegisterWindowMessageW(L"SHELLHOOK");
     RegisterShellHookWindow(g_msgWnd);
@@ -134,6 +163,10 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int) {
 
     DeregisterShellHookWindow(g_msgWnd);
     if (g_hotkeyId) UnregisterHotKey(g_msgWnd, g_hotkeyId);
+    UnregisterHotKey(g_msgWnd, HOTKEY_TASKVIEW);
+    UnregisterHotKey(g_msgWnd, HOTKEY_NOTIFICATION);
+    UnregisterHotKey(g_msgWnd, HOTKEY_WIDGETS);
+    UnregisterHotKey(g_msgWnd, HOTKEY_SHOWDESKTOP);
     g_taskbar.reset();
     g_ipc.Stop();
     CoUninitialize();

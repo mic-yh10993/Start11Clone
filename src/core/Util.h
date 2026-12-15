@@ -115,12 +115,47 @@ inline std::wstring GetModuleDir() {
 // DPI 感知 / 缩放
 // ──────────────────────────────────────────────
 inline int Scale(int px, UINT dpi) { return MulDiv(px, dpi, 96); }
-inline int ScaleX(int px, HWND hwnd) { return Scale(px, GetDpiForWindow(hwnd)); }
-inline int ScaleY(int px, HWND hwnd) { return Scale(px, GetDpiForWindow(hwnd)); }
-inline UINT GetWindowDpi(HWND hwnd) { return GetDpiForWindow(hwnd); }
+
+// Runtime function pointers for DPI APIs (Windows 10+)
+using PFN_GetDpiForWindow = UINT (WINAPI*)(HWND);
+using PFN_GetDpiForMonitor = HRESULT (WINAPI*)(HMONITOR, MONITOR_DPI_TYPE, UINT*, UINT*);
+
+static inline PFN_GetDpiForWindow GetGetDpiForWindowPtr() {
+    static PFN_GetDpiForWindow fn = nullptr;
+    if (!fn) {
+        HMODULE hUser32 = GetModuleHandleW(L"user32.dll");
+        if (hUser32) {
+            fn = reinterpret_cast<PFN_GetDpiForWindow>(GetProcAddress(hUser32, "GetDpiForWindow"));
+        }
+    }
+    return fn;
+}
+
+static inline PFN_GetDpiForMonitor GetGetDpiForMonitorPtr() {
+    static PFN_GetDpiForMonitor fn = nullptr;
+    if (!fn) {
+        HMODULE hShcore = LoadLibraryW(L"shcore.dll");
+        if (hShcore) {
+            fn = reinterpret_cast<PFN_GetDpiForMonitor>(GetProcAddress(hShcore, "GetDpiForMonitor"));
+        }
+    }
+    return fn;
+}
+
+inline UINT GetWindowDpi(HWND hwnd) {
+    auto fn = GetGetDpiForWindowPtr();
+    return fn ? fn(hwnd) : 96;
+}
+
+inline int ScaleX(int px, HWND hwnd) { return Scale(px, GetWindowDpi(hwnd)); }
+inline int ScaleY(int px, HWND hwnd) { return Scale(px, GetWindowDpi(hwnd)); }
+
 inline UINT GetMonitorDpi(HMONITOR monitor) {
+    auto fn = GetGetDpiForMonitorPtr();
     UINT dpiX = 96, dpiY = 96;
-    GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
+    if (fn) {
+        fn(monitor, MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
+    }
     return dpiX;
 }
 
@@ -157,18 +192,28 @@ struct MonitorInfo {
     UINT dpi = 96;
     float scale = 1.0f;
 };
+// Helper struct for EnumMonitors callback
+struct EnumMonitorsContext {
+    std::vector<MonitorInfo>* vec;
+    PFN_GetDpiForMonitor fnGetDpiForMonitor;
+};
+
+static BOOL CALLBACK EnumMonitorsCallback(HMONITOR h, HDC, LPRECT, LPARAM lParam) {
+    auto* ctx = reinterpret_cast<EnumMonitorsContext*>(lParam);
+    MONITORINFOEXW mi{ sizeof(mi) };
+    GetMonitorInfoW(h, &mi);
+    UINT dpiX = 96, dpiY = 96;
+    if (ctx->fnGetDpiForMonitor) {
+        ctx->fnGetDpiForMonitor(h, MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
+    }
+    ctx->vec->push_back({ h, mi.rcMonitor, mi.rcWork, (mi.dwFlags & MONITORINFOF_PRIMARY) != 0, dpiX, (float)dpiX / 96.0f });
+    return TRUE;
+}
+
 inline std::vector<MonitorInfo> EnumMonitors() {
     std::vector<MonitorInfo> vec;
-    EnumDisplayMonitors(nullptr, nullptr,
-        [](HMONITOR h, HDC, LPRECT, LPARAM lParam) -> BOOL {
-            auto& vec = *reinterpret_cast<std::vector<MonitorInfo>*>(lParam);
-            MONITORINFOEXW mi{ sizeof(mi) };
-            GetMonitorInfoW(h, &mi);
-            UINT dpiX = 96, dpiY = 96;
-            GetDpiForMonitor(h, MDT_EFFECTIVE_DPI, &dpiX, &dpiY);
-            vec.push_back({ h, mi.rcMonitor, mi.rcWork, (mi.dwFlags & MONITORINFOF_PRIMARY) != 0, dpiX, (float)dpiX / 96.0f });
-            return TRUE;
-        }, reinterpret_cast<LPARAM>(&vec));
+    EnumMonitorsContext ctx{ &vec, GetGetDpiForMonitorPtr() };
+    EnumDisplayMonitors(nullptr, nullptr, EnumMonitorsCallback, reinterpret_cast<LPARAM>(&ctx));
     return vec;
 }
 

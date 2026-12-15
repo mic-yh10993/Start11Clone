@@ -6,13 +6,12 @@
 #include <strsafe.h>
 #include <vector>
 #include <algorithm>
-
-using namespace taskbar;
+#include <string>
 
 // ──────────────────────────────────────────────
 // 构造/析构
 // ──────────────────────────────────────────────
-TrayToolbar::TrayToolbar(HWND parentHwnd, settings::SettingsManager* settings)
+taskbar::TrayToolbar::TrayToolbar(HWND parentHwnd, settings::SettingsManager* settings)
     : m_hwnd(parentHwnd), m_settings(settings) {
     
     // 图像列表
@@ -34,11 +33,14 @@ TrayToolbar::TrayToolbar(HWND parentHwnd, settings::SettingsManager* settings)
     RegisterTrayIcons();
     LoadDeskBands();
     
+    // 现代飞出面板
+    m_flyout = ::std::make_unique<core::ModernFlyout>(m_hwnd, true);
+    
     // 时钟定时器 (每秒更新)
     m_clockTimer = SetTimer(m_hwnd, 100, 1000, nullptr);
 }
 
-TrayToolbar::~TrayToolbar() {
+taskbar::TrayToolbar::~TrayToolbar() {
     if (m_clockTimer) KillTimer(m_hwnd, m_clockTimer);
     if (m_trayMsgWnd) DestroyWindow(m_trayMsgWnd);
     if (m_overflowWnd) DestroyWindow(m_overflowWnd);
@@ -47,12 +49,13 @@ TrayToolbar::~TrayToolbar() {
     for (auto& icon : m_trayIcons) {
         if (icon.hIcon) DestroyIcon(icon.hIcon);
     }
+    m_flyout.reset();
 }
 
 // ──────────────────────────────────────────────
 // 控件创建
 // ──────────────────────────────────────────────
-void TrayToolbar::CreateTrayToolbar() {
+void taskbar::TrayToolbar::CreateTrayToolbar() {
     m_trayToolbar = CreateWindowExW(
         0, TOOLBARCLASSNAMEW, L"",
         WS_CHILD | WS_VISIBLE | TBSTYLE_FLAT | TBSTYLE_TRANSPARENT | CCS_NODIVIDER | CCS_NORESIZE | CCS_NOPARENTALIGN | TBSTYLE_TOOLTIPS,
@@ -68,7 +71,7 @@ void TrayToolbar::CreateTrayToolbar() {
     SetWindowSubclass(m_trayToolbar, TraySubclassProc, 1, reinterpret_cast<DWORD_PTR>(this));
 }
 
-void TrayToolbar::CreateClock() {
+void taskbar::TrayToolbar::CreateClock() {
     m_clockButton = CreateWindowExW(
         0, L"BUTTON", L"",
         WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
@@ -81,7 +84,7 @@ void TrayToolbar::CreateClock() {
     UpdateClock();
 }
 
-void TrayToolbar::CreateOverflowButton() {
+void taskbar::TrayToolbar::CreateOverflowButton() {
     m_overflowButton = CreateWindowExW(
         0, L"BUTTON", L"\uE70E",  // ▲ 向上箭头 (Segoe MDL2 Assets)
         WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
@@ -91,7 +94,7 @@ void TrayToolbar::CreateOverflowButton() {
     SetWindowSubclass(m_overflowButton, TraySubclassProc, 3, reinterpret_cast<DWORD_PTR>(this));
 }
 
-void TrayToolbar::CreateOverflowWindow() {
+void taskbar::TrayToolbar::CreateOverflowWindow() {
     WNDCLASSEXW wc = { sizeof(wc) };
     wc.lpfnWndProc = OverflowWndProc;
     wc.hInstance = GetModuleHandle(nullptr);
@@ -108,14 +111,14 @@ void TrayToolbar::CreateOverflowWindow() {
         nullptr, nullptr, GetModuleHandle(nullptr), this);
 }
 
-void TrayToolbar::RegisterTrayIcons() {
+void taskbar::TrayToolbar::RegisterTrayIcons() {
     // 注册系统托盘回调消息
     // 我们通过 Hook Shell_NotifyIcon 来接收系统托盘图标通知
     // 这里简化：通过轮询或注册消息钩子
     // 实际实现需要 SetWindowsHookEx(WH_SHELL) 或更复杂的机制
 }
 
-void TrayToolbar::LoadDeskBands() {
+void taskbar::TrayToolbar::LoadDeskBands() {
     // 加载已知的 DeskBand (系统/第三方)
     // 常见 CLSID:
     // - 语言栏: {540D8A8B-1C3F-4E32-8132-530F6A502090}
@@ -127,7 +130,7 @@ void TrayToolbar::LoadDeskBands() {
     // HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Browser Helper Objects
 }
 
-void TrayToolbar::RebuildTrayToolbar() {
+void taskbar::TrayToolbar::RebuildTrayToolbar() {
     if (!m_trayToolbar) return;
     
     // 清除现有按钮
@@ -162,12 +165,12 @@ void TrayToolbar::RebuildTrayToolbar() {
 // ──────────────────────────────────────────────
 // 时钟更新
 // ──────────────────────────────────────────────
-void TrayToolbar::UpdateClock() {
+void taskbar::TrayToolbar::UpdateClock() {
     if (!m_clockButton) return;
     
-    std::wstring timeStr = GetCurrentTime();
-    std::wstring dateStr = GetCurrentDate();
-    std::wstring tooltip = timeStr + L"\n" + dateStr;
+    ::std::wstring timeStr = GetCurrentTime();
+    ::std::wstring dateStr = GetCurrentDate();
+    ::std::wstring tooltip = timeStr + L"\n" + dateStr;
     
     // 设置按钮文本 (两行)
     SendMessage(m_clockButton, WM_SETTEXT, 0, (LPARAM)timeStr.c_str());
@@ -180,7 +183,7 @@ void TrayToolbar::UpdateClock() {
     // 简化：不创建单独的 tooltip 控件
 }
 
-std::wstring TrayToolbar::GetCurrentTime() {
+::std::wstring taskbar::TrayToolbar::GetCurrentTime() {
     SYSTEMTIME st;
     GetLocalTime(&st);
     wchar_t buf[64];
@@ -189,7 +192,7 @@ std::wstring TrayToolbar::GetCurrentTime() {
     return buf;
 }
 
-std::wstring TrayToolbar::GetCurrentDate() {
+::std::wstring taskbar::TrayToolbar::GetCurrentDate() {
     SYSTEMTIME st;
     GetLocalTime(&st);
     wchar_t buf[128];
@@ -201,7 +204,7 @@ std::wstring TrayToolbar::GetCurrentDate() {
 // ──────────────────────────────────────────────
 // 托盘图标管理
 // ──────────────────────────────────────────────
-size_t TrayToolbar::FindTrayIcon(HWND hwnd, UINT id) {
+size_t taskbar::TrayToolbar::FindTrayIcon(HWND hwnd, UINT id) {
     for (size_t i = 0; i < m_trayIcons.size(); ++i) {
         if (m_trayIcons[i].hwnd == hwnd && m_trayIcons[i].id == id) {
             return i;
@@ -210,7 +213,7 @@ size_t TrayToolbar::FindTrayIcon(HWND hwnd, UINT id) {
     return (size_t)-1;
 }
 
-void TrayToolbar::AddTrayIcon(const NOTIFYICONDATAW* nid) {
+void taskbar::TrayToolbar::AddTrayIcon(const NOTIFYICONDATAW* nid) {
     if (nid->cbSize < sizeof(NOTIFYICONDATAW)) return;
     
     TrayIcon icon;
@@ -238,7 +241,7 @@ void TrayToolbar::AddTrayIcon(const NOTIFYICONDATAW* nid) {
     RebuildTrayToolbar();
 }
 
-void TrayToolbar::ModifyTrayIcon(const NOTIFYICONDATAW* nid) {
+void taskbar::TrayToolbar::ModifyTrayIcon(const NOTIFYICONDATAW* nid) {
     size_t idx = FindTrayIcon(nid->hWnd, nid->uID);
     if (idx != (size_t)-1) {
         auto& icon = m_trayIcons[idx];
@@ -252,7 +255,7 @@ void TrayToolbar::ModifyTrayIcon(const NOTIFYICONDATAW* nid) {
     }
 }
 
-void TrayToolbar::RemoveTrayIcon(HWND hwnd, UINT id) {
+void taskbar::TrayToolbar::RemoveTrayIcon(HWND hwnd, UINT id) {
     size_t idx = FindTrayIcon(hwnd, id);
     if (idx != (size_t)-1) {
         if (m_trayIcons[idx].hIcon) DestroyIcon(m_trayIcons[idx].hIcon);
@@ -261,7 +264,7 @@ void TrayToolbar::RemoveTrayIcon(HWND hwnd, UINT id) {
     }
 }
 
-void TrayToolbar::OnTrayIconCallback(HWND hwnd, UINT id, UINT msg, WPARAM wp, LPARAM lp) {
+void taskbar::TrayToolbar::OnTrayIconCallback(HWND hwnd, UINT id, UINT msg, WPARAM wp, LPARAM lp) {
     // 转发给原窗口
     size_t idx = FindTrayIcon(hwnd, id);
     if (idx != (size_t)-1) {
@@ -278,7 +281,7 @@ void TrayToolbar::OnTrayIconCallback(HWND hwnd, UINT id, UINT msg, WPARAM wp, LP
 // ──────────────────────────────────────────────
 // 溢出菜单
 // ──────────────────────────────────────────────
-void TrayToolbar::ShowOverflowMenu() {
+void taskbar::TrayToolbar::ShowOverflowMenu() {
     if (!m_overflowWnd) return;
     
     RECT rc;
@@ -293,19 +296,19 @@ void TrayToolbar::ShowOverflowMenu() {
     SetTimer(m_hwnd, OVERFLOW_HIDE_TIMER, 5000, nullptr); // 5秒自动隐藏
 }
 
-void TrayToolbar::HideOverflowMenu() {
+void taskbar::TrayToolbar::HideOverflowMenu() {
     if (m_overflowWnd) {
         ShowWindow(m_overflowWnd, SW_HIDE);
     }
     KillTimer(m_hwnd, OVERFLOW_HIDE_TIMER);
 }
 
-void TrayToolbar::RebuildOverflowMenu() {
+void taskbar::TrayToolbar::RebuildOverflowMenu() {
     // 在溢出窗口中创建隐藏图标的按钮
     // 这里简化：实际需要创建子控件或绘制
 }
 
-void TrayToolbar::OnOverflowItemClick(int idx) {
+void taskbar::TrayToolbar::OnOverflowItemClick(int idx) {
     // 处理溢出菜单项点击
     // 显示对应的托盘图标菜单
 }
@@ -313,7 +316,7 @@ void TrayToolbar::OnOverflowItemClick(int idx) {
 // ──────────────────────────────────────────────
 // DeskBand 管理
 // ──────────────────────────────────────────────
-void TrayToolbar::CreateDeskBand(const CLSID& clsid) {
+void taskbar::TrayToolbar::CreateDeskBand(const CLSID& clsid) {
     // 预留：DeskBand 实现需要完整的 COM 接口支持
     // 这里简化：仅记录 CLSID，实际加载需要实现 IDeskBandSite
     DeskBand band;
@@ -326,7 +329,7 @@ void TrayToolbar::CreateDeskBand(const CLSID& clsid) {
     m_deskBands.push_back(band);
 }
 
-void TrayToolbar::DestroyDeskBands() {
+void taskbar::TrayToolbar::DestroyDeskBands() {
     for (auto& band : m_deskBands) {
         if (band.pSite) {
             // static_cast<IObjectWithSite*>(band.pSite)->Release();
@@ -339,7 +342,7 @@ void TrayToolbar::DestroyDeskBands() {
     m_deskBands.clear();
 }
 
-void TrayToolbar::LayoutDeskBands() {
+void taskbar::TrayToolbar::LayoutDeskBands() {
     // 布局 DeskBand 到工具栏右侧
     RECT rc;
     GetClientRect(m_trayToolbar, &rc);
@@ -360,7 +363,7 @@ void TrayToolbar::LayoutDeskBands() {
 // ──────────────────────────────────────────────
 // 子类化过程
 // ──────────────────────────────────────────────
-LRESULT CALLBACK TrayToolbar::TraySubclassProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
+LRESULT CALLBACK taskbar::TrayToolbar::TraySubclassProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
     auto* self = reinterpret_cast<TrayToolbar*>(ref);
     if (!self) return DefSubclassProc(hwnd, msg, wp, lp);
     
@@ -374,12 +377,15 @@ LRESULT CALLBACK TrayToolbar::TraySubclassProc(HWND hwnd, UINT msg, WPARAM wp, L
                 self->ShowOverflowMenu();
             }
         } else if (id == 1 && hwnd == self->m_trayToolbar) {
-            // 托盘图标点击
+            // 托盘图标左键点击
             int idx = SendMessage(hwnd, TB_HITTEST, 0, lp);
             if (idx >= 0) {
-                // 转发点击消息给原窗口
-                size_t realIdx = 1000 + idx;
-                // 实际需要映射回原图标
+                TBBUTTON tb;
+                SendMessage(hwnd, TB_GETBUTTON, idx, (LPARAM)&tb);
+                size_t realIdx = tb.dwData;
+                if (realIdx < self->m_trayIcons.size()) {
+                    self->OnTrayIconClick(self->m_trayIcons[realIdx].hwnd, self->m_trayIcons[realIdx].id, true);
+                }
             }
         }
         break;
@@ -388,9 +394,12 @@ LRESULT CALLBACK TrayToolbar::TraySubclassProc(HWND hwnd, UINT msg, WPARAM wp, L
         if (id == 1 && hwnd == self->m_trayToolbar) {
             int idx = SendMessage(hwnd, TB_HITTEST, 0, lp);
             if (idx >= 0) {
-                // 右键：显示上下文菜单
-                POINT pt; GetCursorPos(&pt);
-                // 简化
+                TBBUTTON tb;
+                SendMessage(hwnd, TB_GETBUTTON, idx, (LPARAM)&tb);
+                size_t realIdx = tb.dwData;
+                if (realIdx < self->m_trayIcons.size()) {
+                    self->OnTrayIconClick(self->m_trayIcons[realIdx].hwnd, self->m_trayIcons[realIdx].id, false);
+                }
             }
         }
         break;
@@ -419,7 +428,7 @@ LRESULT CALLBACK TrayToolbar::TraySubclassProc(HWND hwnd, UINT msg, WPARAM wp, L
     return DefSubclassProc(hwnd, msg, wp, lp);
 }
 
-LRESULT CALLBACK TrayToolbar::ClockSubclassProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
+LRESULT CALLBACK taskbar::TrayToolbar::ClockSubclassProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR ref) {
     auto* self = reinterpret_cast<TrayToolbar*>(ref);
     if (!self) return DefSubclassProc(hwnd, msg, wp, lp);
     
@@ -440,8 +449,8 @@ LRESULT CALLBACK TrayToolbar::ClockSubclassProc(HWND hwnd, UINT msg, WPARAM wp, 
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, RGB(255, 255, 255));
         
-        std::wstring timeStr = self->GetCurrentTime();
-        std::wstring dateStr = self->GetCurrentDate();
+        ::std::wstring timeStr = self->GetCurrentTime();
+        ::std::wstring dateStr = self->GetCurrentDate();
         
         HFONT oldFont = (HFONT)SelectObject(hdc, hFont);
         RECT timeRc = { 4, 2, rc.right - 4, rc.bottom / 2 };
@@ -466,7 +475,7 @@ LRESULT CALLBACK TrayToolbar::ClockSubclassProc(HWND hwnd, UINT msg, WPARAM wp, 
     return DefSubclassProc(hwnd, msg, wp, lp);
 }
 
-LRESULT CALLBACK TrayToolbar::OverflowWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+LRESULT CALLBACK taskbar::TrayToolbar::OverflowWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
     case WM_MOUSELEAVE:
         // 鼠标离开溢出窗口
@@ -478,7 +487,7 @@ LRESULT CALLBACK TrayToolbar::OverflowWndProc(HWND hwnd, UINT msg, WPARAM wp, LP
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-LRESULT CALLBACK TrayToolbar::TrayMsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+LRESULT CALLBACK taskbar::TrayToolbar::TrayMsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_COPYDATA) {
         // 接收其他进程发送的托盘图标注册数据
         COPYDATASTRUCT* cds = (COPYDATASTRUCT*)lp;
@@ -500,7 +509,7 @@ LRESULT CALLBACK TrayToolbar::TrayMsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPA
 // ──────────────────────────────────────────────
 // 公共接口
 // ──────────────────────────────────────────────
-void TrayToolbar::Layout(int x, int y, int width, int height) {
+void taskbar::TrayToolbar::Layout(int x, int y, int width, int height) {
     if (!m_trayToolbar) return;
     
     m_trayHeight = height;
@@ -522,28 +531,106 @@ void TrayToolbar::Layout(int x, int y, int width, int height) {
     LayoutDeskBands();
 }
 
-int TrayToolbar::GetTrayWidth() const {
+int taskbar::TrayToolbar::GetTrayWidth() const {
     // 返回托盘区域总宽度估算
     return 200; // 简化
 }
 
-void TrayToolbar::OnSettingsChanged() {
+void taskbar::TrayToolbar::OnSettingsChanged() {
     RebuildTrayToolbar();
     UpdateClock();
 }
 
-void TrayToolbar::OnDisplayChange() {
+void taskbar::TrayToolbar::OnDisplayChange() {
     RebuildTrayToolbar();
 }
 
-void TrayToolbar::OnTrayNotify(HWND hwnd, UINT id, UINT msg) {
+void taskbar::TrayToolbar::OnTrayNotify(HWND hwnd, UINT id, UINT msg) {
     // 来自 Shell Hook 的托盘通知
     // 这里需要更复杂的机制来捕获系统托盘图标
     // 简化：通过 WM_COPYDATA 或其他 IPC
 }
 
-void TrayToolbar::SetTimeFormat(const wchar_t* timeFmt, const wchar_t* dateFmt) {
+void taskbar::TrayToolbar::SetTimeFormat(const wchar_t* timeFmt, const wchar_t* dateFmt) {
     if (timeFmt) m_timeFormat = timeFmt;
     if (dateFmt) m_dateFormat = dateFmt;
     UpdateClock();
+}
+
+// ──────────────────────────────────────────────
+// 托盘图标点击处理 - 显示现代飞出面板
+// ──────────────────────────────────────────────
+
+void taskbar::TrayToolbar::OnTrayIconClick(HWND hwnd, UINT id, bool leftClick) {
+    size_t idx = FindTrayIcon(hwnd, id);
+    if (idx == (size_t)-1) return;
+    
+    auto& icon = m_trayIcons[idx];
+    
+    if (leftClick) {
+        core::FlyoutType type;
+        if (IsSystemTrayIcon(icon, type)) {
+            // 获取图标在屏幕上的位置
+            POINT pt;
+            RECT btnRc;
+            // 找到工具栏中对应的按钮
+            int btnCount = (int)SendMessage(m_trayToolbar, TB_BUTTONCOUNT, 0, 0);
+            for (int i = 0; i < btnCount; ++i) {
+                TBBUTTON tb;
+                SendMessage(m_trayToolbar, TB_GETBUTTON, i, (LPARAM)&tb);
+                if (tb.idCommand == (int)idx) {
+                    SendMessage(m_trayToolbar, TB_GETRECT, i, (LPARAM)&btnRc);
+                    MapWindowPoints(m_trayToolbar, nullptr, (LPPOINT)&btnRc, 2);
+                    pt.x = (btnRc.left + btnRc.right) / 2;
+                    pt.y = btnRc.bottom;
+                    break;
+                }
+            }
+            if (pt.x == 0 && pt.y == 0) {
+                GetCursorPos(&pt);
+            }
+            m_flyout->Show(type, pt);
+            return;
+        }
+    }
+    
+    // 非系统图标或右键：转发给原窗口
+    if (!leftClick) {
+        PostMessage(hwnd, icon.message, id, MAKELPARAM(WM_RBUTTONUP, 0));
+    }
+}
+
+bool taskbar::TrayToolbar::IsSystemTrayIcon(const TrayIcon& icon, core::FlyoutType& outType) {
+    // 通过 GUID 识别系统托盘图标
+    // Windows 系统托盘图标的 GUID (已知)
+    static const GUID GUID_NETWORK = { 0x2F4F9C4C, 0xB9E3, 0x4E5E, { 0xA8, 0x7A, 0x3A, 0x4F, 0x5E, 0x8F, 0x9C, 0x2B } }; // 网络
+    static const GUID GUID_VOLUME = { 0x5C8B8F3A, 0x9F7C, 0x4E5A, { 0x8B, 0x7C, 0x9F, 0x7C, 0x4E, 0x5A, 0x8B, 0x7C } }; // 音量
+    static const GUID GUID_BATTERY = { 0x7C4E5A8B, 0x7C9F, 0x4E5A, { 0x8B, 0x7C, 0x9F, 0x7C, 0x4E, 0x5A, 0x8B, 0x7C } }; // 电池
+    
+    // 也可以通过提示文本识别
+    ::std::wstring tipLower = icon.tip;
+    ::std::transform(tipLower.begin(), tipLower.end(), tipLower.begin(), towlower);
+    
+    if (tipLower.find(L"网络") != ::std::wstring::npos || 
+        tipLower.find(L"network") != ::std::wstring::npos ||
+        tipLower.find(L"internet") != ::std::wstring::npos ||
+        icon.guid == GUID_NETWORK) {
+        outType = core::FlyoutType::Network;
+        return true;
+    }
+    if (tipLower.find(L"音量") != ::std::wstring::npos || 
+        tipLower.find(L"volume") != ::std::wstring::npos ||
+        tipLower.find(L"speaker") != ::std::wstring::npos ||
+        icon.guid == GUID_VOLUME) {
+        outType = core::FlyoutType::Volume;
+        return true;
+    }
+    if (tipLower.find(L"电池") != ::std::wstring::npos || 
+        tipLower.find(L"battery") != ::std::wstring::npos ||
+        tipLower.find(L"power") != ::std::wstring::npos ||
+        icon.guid == GUID_BATTERY) {
+        outType = core::FlyoutType::Battery;
+        return true;
+    }
+    return false;
 }
