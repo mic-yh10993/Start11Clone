@@ -54,14 +54,14 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 # 编译器特定设置
 # ──────────────────────────────────────────────
 if(MSVC)
-    # MSVC 静态链接 /MT
+    # MSVC 静态链接 /MT - manifest embedded via resource file, not /MANIFEST:EMBED
     target_compile_options(${PROJECT_NAME} PRIVATE
         /MT /GS- /Gy /O2 /Oi /GF /GL
         /Wall /wd4201 /wd4100 /wd4189 /wd4245 /wd4267 /wd4820 /wd5045
     )
     target_link_options(${PROJECT_NAME} PRIVATE
         /LTCG /OPT:REF /OPT:ICF
-        /SUBSYSTEM:WINDOWS,5.01 /MANIFEST:EMBED,ID=1
+        /SUBSYSTEM:WINDOWS,5.01 /MANIFEST:NO
     )
     target_compile_options(${PROJECT_NAME} PRIVATE /DWINVER=0x0601 /D_WIN32_WINNT=0x0601)
     target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX)
