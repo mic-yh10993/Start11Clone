@@ -1,174 +1,95 @@
-# Start11 Clone - Win11 Style Start Menu & Taskbar
+# Start11Clone
 
-A faithful recreation of **Stardock Start11 v3.0**'s Win11-style Start Menu and Taskbar, built with **WinUI 3** and **Windows App SDK 1.6**.
+Windows 11 风格的开始菜单和任务栏复刻 — 纯原生 C++17 + Win32 API，无 .NET / WinUI 3 / 任何额外运行时依赖。
 
-## ✨ Features
+![Start11Clone Preview](docs/preview.png)
 
-### Start Menu (Win11 Style)
-- **Centered/Left-aligned** layout options
-- **Search bar** with real-time filtering (apps, settings, files)
-- **Pinned Apps** grid (18 slots, 6×3) with drag-to-reorder
-- **All Apps** alphabetical list with grouping
-- **Recommended/Recent Files** section
-- **Power Menu** (Sleep, Shutdown, Restart)
-- **User Account** menu (Lock, Sign out, Settings)
-- **Mica/Acrylic** backdrop materials
-- **Smooth animations** (fade + slide)
-- **Keyboard navigation** (Win key, Esc, Arrow keys)
+## ✨ 特性
 
-### Taskbar (Win11 Style)
-- **Centered icons** by default (configurable to left)
-- **Start Button** (Win11 centered style)
-- **Search Button** (opens Start Menu search)
-- **Task View** (Win+Tab)
-- **Widgets** (Win+W)
-- **Pinned Apps** with running indicators
-- **Running Apps** with active window highlight
-- **System Tray** (Network, Volume, Battery, IME)
-- **Clock & Date** with calendar flyout
-- **Notification Center** (Win+N)
-- **Show Desktop** (far right, Win+D)
-- **Mica backdrop** with subtle border
+### 开始菜单
+- 🎯 **Win11 居中风格** - 圆角、Mica/亚克力材质、系统强调色
+- 📌 **固定应用** - 拖拽排序、右键卸载/固定到任务栏
+- 📱 **所有应用** - 字母分组导航、搜索过滤
+- 🕒 **最近/推荐** - 自动追踪最近使用、系统推荐
+- 🔍 **实时搜索** - 应用/设置/文件/网络搜索
+- 🌙 **深/浅色主题** - 跟随系统或手动切换
 
-## 🏗 Architecture
+### 任务栏
+- 📍 **居中对齐** - 经典 Win11 布局
+- 📌 **固定/运行中指示器** - 清晰的视觉反馈
+- 🖼️ **缩略图预览** - 悬停显示窗口预览
+- 🔔 **系统托盘** - 时钟、音量、网络、电池、溢出菜单
+- 🔧 **AppBar 标准注册** - 不遮挡全屏窗口、多显示器独立任务栏
+- ⚡ **自动隐藏** - 可配置动画速度
 
+### 设置中心
+- 🎨 **外观** - 主题模式、强调色、圆角半径、Mica/亚克力开关
+- ⚙️ **行为** - 自动隐藏、动画速度、标签显示、任务栏位置
+- ⌨️ **热键** - 自定义开始菜单/搜索/运行热键
+- 🔧 **高级** - 替换系统任务栏、调试日志、开机自启、配置导入导出
+
+## 🏗️ 构建
+
+### 依赖
+- CMake 3.20+
+- MinGW-w64 (Linux 交叉编译) 或 Visual Studio 2022 (Windows 原生)
+- Windows 10 SDK (19041+)
+
+### Linux 交叉编译 (MinGW)
+```bash
+sudo apt-get install g++-mingw-w64-x86-64 cmake make
+cmake -B build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc \
+  -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ \
+  -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres \
+  -DCMAKE_SYSTEM_NAME=Windows \
+  -DCMAKE_FIND_ROOT_PATH=/usr/x86_64-w64-mingw32
+cmake --build build --config Release --parallel
+```
+
+### Windows 原生 (MSVC)
+```cmd
+cmake -B build -DCMAKE_BUILD_TYPE=Release -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release --parallel
+```
+
+### GitHub Actions
+推送到 main/master 分支或创建 tag (v*) 自动触发构建，产物上传为 Artifact，tag 时自动创建 Release。
+
+## 📁 项目结构
 ```
 Start11Clone/
 ├── src/
-│   └── Start11Clone/
-│       ├── Program.cs              # App entry point, single-instance, hotkeys
-│       ├── StartMenuWindow.cs      # Win11 Start Menu implementation
-│       ├── TaskbarWindow.cs        # Win11 Taskbar implementation
-│       ├── app.manifest            # DPI awareness, admin, Common Controls v6
-│       └── Start11Clone.csproj     # Project file (net8.0-windows10.0.19041)
-├── .github/workflows/
-│   └── build.yml                   # CI/CD pipeline (Windows build)
-├── Directory.Build.props           # Shared build configuration
-└── README.md
+│   ├── core/           # 核心工具、设置、IPC、DPI/多显示器/Mica/圆角
+│   ├── startmenu/      # 开始菜单窗口、应用枚举、搜索、上下文菜单
+│   ├── taskbar/        # 任务栏宿主、按钮工具栏、系统托盘
+│   └── settings/       # 设置对话框 (PropertySheet)
+├── resources/          # 图标、清单、版本资源、RC 文件
+├── cmake/              # MinGW 工具链
+├── .github/workflows/  # CI/CD
+└── CMakeLists.txt
 ```
 
-## 🚀 Getting Started
+## 🛠️ 技术栈
+- **语言**: C++17
+- **API**: Win32 (user32, shell32, comctl32, dwmapi, uxtheme, shcore)
+- **构建**: CMake + MinGW-w64 / MSVC
+- **链接**: 静态链接 (-static-libgcc -static-libstdc++ / /MT)
+- **DPI**: Per-Monitor DPI v2 (SetProcessDpiAwarenessContext)
+- **视觉**: Mica (DWMSBT_MICA)、亚克力 (DWMSBT_ACRYLIC)、圆角 (DWMWCP_ROUND)
+- **配置**: 注册表 + INI 双模式，观察者模式热重载
 
-### Prerequisites
-- **Windows 10 2004+** (Build 19041) or **Windows 11**
-- **.NET 8.0 SDK** (8.0.100+)
-- **Visual Studio 2022 17.8+** with "Desktop development with C++" and ".NET desktop development" workloads
-- **Windows App SDK 1.6** (installed via NuGet)
+## 📋 系统要求
+- Windows 10 2004+ (Build 19041+) - Mica 支持
+- Windows 11 21H2+ - 完整亚克力/圆角/原生任务栏替换体验
+- x64 处理器
 
-### Build Locally
+## 📄 许可证
+MIT License - 仅供学习研究使用
 
-```bash
-# Clone
-git clone https://github.com/Start11Clone/Start11Clone.git
-cd Start11Clone
+## 🤝 贡献
+欢迎 Issue 和 PR！
 
-# Restore dependencies
-dotnet restore src/Start11Clone/Start11Clone.csproj
+---
 
-# Build (Release, self-contained, single-file)
-dotnet build src/Start11Clone/Start11Clone.csproj -c Release -r win10-x64 --self-contained true
-
-# Publish (trimmed, compressed, single .exe ~40-60MB)
-dotnet publish src/Start11Clone/Start11Clone.csproj -c Release -r win10-x64 --self-contained true \
-  -p:PublishSingleFile=true -p:PublishTrimmed=true -p:TrimMode=partial \
-  -o ./publish
-```
-
-### Run
-```bash
-# Requires Administrator for shell integration
-./publish/Start11Clone.exe
-```
-
-## 🔧 Configuration
-
-### Window Behavior
-The app creates two borderless windows:
-1. **TaskbarWindow** - Always visible, bottom of screen, `HWND_NOTOPMOST`
-2. **StartMenuWindow** - Hidden by default, slides up from bottom on Win key
-
-### Hotkeys
-| Key | Action |
-|-----|--------|
-| `Win` | Toggle Start Menu |
-| `Win+S` | Open Start Menu Search |
-| `Win+Tab` | Task View |
-| `Win+W` | Widgets |
-| `Win+N` | Notification Center |
-| `Win+D` | Show Desktop |
-| `Esc` | Close Start Menu |
-
-### Customization (Planned)
-- `appsettings.json` for:
-  - Taskbar alignment (Center/Left)
-  - Start Menu size
-  - Pinned apps persistence
-  - Theme (Light/Dark/System)
-  - Animation speed
-
-## 📦 CI/CD Pipeline
-
-GitHub Actions workflow (`.github/workflows/build.yml`):
-
-1. **Build** - Windows latest, self-contained, trimmed, single-file
-2. **Static Analysis** - Format check, Roslyn analyzers, StyleCop
-3. **Tests** - Unit tests with coverage (Windows)
-4. **CodeQL** - Security scanning
-5. **Dependency Check** - OWASP vulnerability scan
-6. **Release** - Auto-create release on version tag (`v*`)
-
-### Build Outputs
-- `Start11Clone.exe` (~40-60 MB, single file, no dependencies)
-- Runs on any Windows 10/11 without .NET runtime installed
-
-## 🛡 Security & Permissions
-
-- **Manifest**: `requireAdministrator` for shell integration
-- **DPI Awareness**: Per-Monitor V2
-- **Common Controls**: v6 for modern UI
-- **Windows Compatibility**: Declared for Win10/Win11
-- **Single Instance**: Global mutex prevents multiple copies
-
-## 🎨 Design References
-
-Based on reverse engineering of **Stardock Start11 v3.0** (PE32, NSIS installer):
-- Resource extraction: Icons (6 sizes: 16→128px), Dialogs (10), Version info, Manifest
-- NSIS payload analysis: LZMA2 compressed, ~39 MB
-- Import table: SHELL32, USER32, COMCTL32, ADVAPI32, ole32, KERNEL32, GDI32
-- Win11 Mica/Acrylic materials, rounded corners (12px), centered layout
-
-## 📋 Roadmap
-
-- [ ] Settings persistence (JSON/AppData)
-- [ ] Drag & drop pinning from Start Menu to Taskbar
-- [ ] Jump Lists (right-click running apps)
-- [ ] Virtual Desktops in Task View
-- [ ] Widgets board implementation
-- [ ] Notification Center with toast history
-- [ ] Search indexing (Everything-style)
-- [ ] Theme engine (Custom accent colors)
-- [ ] Multi-monitor taskbar support
-- [ ] Explorer.exe replacement mode (optional)
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) for details.
-
-## ⚠️ Disclaimer
-
-This is an **independent recreation** for educational purposes. Not affiliated with Stardock Corporation. Start11® is a trademark of Stardock Corporation.
-
-## 🙏 Acknowledgments
-
-- **Microsoft** - WinUI 3, Windows App SDK, Win32 APIs
-- **Stardock** - Start11 design inspiration
-- **CommunityToolkit** - WinUI helpers
-- **Reverse Engineering** - PE/NSIS analysis techniques
+**免责声明**: 本项目为开源学习项目，非 Stardock Start11 官方产品，不包含任何专有代码。所有实现均为原生 Win32 API 逆向参考与独立重写。
