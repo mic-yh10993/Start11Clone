@@ -15,12 +15,9 @@ set(_WIN32_WINNT 0x0601)
 set(_WIN32_IE 0x0700)
 
 # ──────────────────────────────────────────────
-# 平台 SDK 与链接库 (MinGW provides these via -l)
+# 平台 SDK 与链接库 (MinGW provides these via -l; MSVC/Windows SDK in default path)
 # ──────────────────────────────────────────────
-# WindowsSDK only exists on native Windows; skip when cross-compiling
-if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT CMAKE_CROSSCOMPILING)
-    find_package(WindowsSDK REQUIRED)
-endif()
+# Windows SDK doesn't provide CMake config package; libraries are in default search path
 
 # MinGW library names (without lib prefix)
 set(EXTRA_LIBS
