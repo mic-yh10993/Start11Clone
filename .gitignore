@@ -1,22 +1,46 @@
-# Build outputs
+# Build directories
+build/
+out/
 bin/
 obj/
-publish/
-*.exe
-*.dll
-*.pdb
 
 # IDE/Editor
-.vs/
 .vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Visual Studio
+.vs/
 *.user
 *.suo
 *.userprefs
 
-# NuGet
-packages/
-*.nupkg
-*.snupkg
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Compiled files
+*.exe
+*.dll
+*.lib
+*.obj
+*.o
+*.a
+*.so
+*.pdb
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+*.cmake
+
+# MinGW
+*.res
 
 # Logs
 *.log
@@ -26,12 +50,6 @@ packages/
 TestResults/
 *.coverage
 *.cobertura.xml
-
-# OS
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-.DS_Store
 
 # Temporary files
 *.tmp
@@ -47,3 +65,8 @@ _ReSharper*/
 
 # dotnet tool
 .tools/
+
+# NuGet
+packages/
+*.nupkg
+*.snupkg
