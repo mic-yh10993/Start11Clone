@@ -60,7 +60,7 @@ if(MSVC)
         /Wall /wd4201 /wd4100 /wd4189 /wd4245 /wd4267 /wd4820 /wd5045
     )
     target_link_options(${PROJECT_NAME} PRIVATE
-        /LTCG /OPT:REF /OPT:ICF /NODEFAULTLIB:libcmt /NODEFAULTLIB:msvcrt
+        /LTCG /OPT:REF /OPT:ICF
         /SUBSYSTEM:WINDOWS,5.01 /MANIFEST:EMBED,ID=1
     )
     target_compile_options(${PROJECT_NAME} PRIVATE /DWINVER=0x0601 /D_WIN32_WINNT=0x0601)
