@@ -64,6 +64,7 @@ if(MSVC)
         /SUBSYSTEM:WINDOWS,5.01 /MANIFEST:EMBED,ID=1
     )
     target_compile_options(${PROJECT_NAME} PRIVATE /DWINVER=0x0601 /D_WIN32_WINNT=0x0601)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX)
     set_target_properties(${PROJECT_NAME} PROPERTIES
         RC_COMPILE_OPTIONS "/DWINVER=0x0601 /D_WIN32_WINNT=0x0601"
     )
